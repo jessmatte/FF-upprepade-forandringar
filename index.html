@@ -1,0 +1,3831 @@
+<!DOCTYPE html>
+<html lang="sv" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Förändringsfaktor &amp; Upprepad förändring</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Strict Chromebook 1366x768 zero-scroll viewport lock */
+    html, body {
+      height: 100vh;
+      max-height: 100vh;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Prevent any number, currency, percentage, or formula from splitting across lines */
+    .num {
+      white-space: nowrap;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Root-level floating popovers mounted directly under <body> */
+    #lathund-popover,
+    #calc-popover {
+      position: fixed;
+      top: 54px;
+      right: 16px;
+      z-index: 2147483647;
+      display: none;
+    }
+
+    #lathund-popover.is-open,
+    #calc-popover.is-open {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Range slider styling for 100 %-ankaret */
+    input[type="range"].anchor-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"].anchor-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #1d4ed8;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].anchor-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-pop {
+      animation: popIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 select-none">
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION SHELL (100vh, flex-col, zero vertical scroll)             -->
+  <!-- ===================================================================== -->
+  <div id="appShell" class="h-screen w-full flex flex-col overflow-hidden">
+
+    <!-- TWO-ROW COMPACT HEADER -->
+    <header class="shrink-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xs z-20">
+      <!-- Row 1: Title on Left, Utility Buttons on Right -->
+      <div class="max-w-[1350px] mx-auto px-5 py-2 flex items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-blue-700 text-white flex items-center justify-center font-mono font-bold text-sm shadow-xs shrink-0">
+            ff
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">
+            Förändringsfaktor &amp; Upprepad förändring
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="btnToggleLathund"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-blue-700 dark:text-blue-400 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+            <span class="pointer-events-none">Lathund</span>
+          </button>
+
+          <button
+            id="btnToggleCalculator"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="4" y="2" width="16" height="20" rx="2" />
+              <line x1="8" y1="6" x2="16" y2="6" />
+              <line x1="8" y1="10" x2="8" y2="10.01" />
+              <line x1="12" y1="10" x2="12" y2="10.01" />
+              <line x1="16" y1="10" x2="16" y2="10.01" />
+              <line x1="8" y1="14" x2="8" y2="14.01" />
+              <line x1="12" y1="14" x2="12" y2="14.01" />
+              <line x1="16" y1="14" x2="16" y2="14.01" />
+              <line x1="8" y1="18" x2="8" y2="18.01" />
+              <line x1="12" y1="18" x2="12" y2="18.01" />
+              <line x1="16" y1="18" x2="16" y2="18.01" />
+            </svg>
+            <span class="pointer-events-none">Räknare</span>
+          </button>
+
+          <button
+            id="btnToggleTheme"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+          >
+            <span id="themeIcon" class="pointer-events-none">🌙</span>
+            <span id="themeLabel" class="pointer-events-none">Mörkt läge</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Six Phase Navigation Tabs -->
+      <nav id="phaseNav" aria-label="Faser" class="max-w-[1350px] mx-auto px-5 py-1.5 flex items-center justify-between gap-2 overflow-x-auto">
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            data-tab="begrepp"
+            class="phase-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <span>Begrepp</span>
+          </button>
+
+          <button
+            type="button"
+            data-tab="fas1"
+            class="phase-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <span id="lock-fas1"></span>
+            <span>1. FF guidad</span>
+            <span id="badge-fas1" class="num px-1.5 py-0.5 rounded-md text-[11px] font-mono">0/6</span>
+          </button>
+
+          <button
+            type="button"
+            data-tab="fas2"
+            class="phase-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <span id="lock-fas2">🔒</span>
+            <span>2. FF direkt</span>
+            <span id="badge-fas2" class="num px-1.5 py-0.5 rounded-md text-[11px] font-mono">0/5</span>
+          </button>
+
+          <button
+            type="button"
+            data-tab="fas3"
+            class="phase-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <span id="lock-fas3">🔒</span>
+            <span>3. En förändring</span>
+            <span id="badge-fas3" class="num px-1.5 py-0.5 rounded-md text-[11px] font-mono">0/3</span>
+          </button>
+
+          <button
+            type="button"
+            data-tab="fas4"
+            class="phase-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <span id="lock-fas4">🔒</span>
+            <span>4. Två förändringar</span>
+            <span id="badge-fas4" class="num px-1.5 py-0.5 rounded-md text-[11px] font-mono">0/3</span>
+          </button>
+
+          <button
+            type="button"
+            data-tab="fas5"
+            class="phase-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <span id="lock-fas5">🔒</span>
+            <span>5. Blandad direkt</span>
+            <span id="badge-fas5" class="num px-1.5 py-0.5 rounded-md text-[11px] font-mono">0/6</span>
+          </button>
+        </div>
+
+        <!-- Inline Lock Notice -->
+        <div id="lockNoticeBanner" class="hidden px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/80 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-medium whitespace-nowrap"></div>
+      </nav>
+    </header>
+
+    <!-- TWO-COLUMN CHROMEBOOK WORKSPACE -->
+    <main id="mainWorkspace" class="flex-1 min-h-0 max-w-[1350px] w-full mx-auto px-5 py-3 flex flex-col justify-center overflow-hidden">
+      <!-- Rendered dynamically by JS -->
+    </main>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ROOT-LEVEL FLOATING POPOVERS (Mounted directly on <body>)             -->
+  <!-- ===================================================================== -->
+
+  <!-- 1. LATHUND POPOVER -->
+  <div
+    id="lathund-popover"
+    class="w-[390px] max-w-[92vw] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-pop"
+  >
+    <div class="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-blue-700"></span>
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Lathund</span>
+      </div>
+      <button
+        id="btnCloseLathund"
+        type="button"
+        aria-label="Stäng lathund"
+        class="w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 dark:hover:text-white dark:hover:bg-slate-700 transition cursor-pointer"
+      >
+        ×
+      </button>
+    </div>
+
+    <div class="p-4 space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 select-text">
+      <div class="grid grid-cols-2 gap-2">
+        <div class="p-2.5 rounded-xl bg-green-50/90 dark:bg-green-950/40 border border-green-300/80 dark:border-green-800/60">
+          <div class="font-bold text-green-900 dark:text-green-300 text-xs">Ökning (<span class="num">p&nbsp;%</span>)</div>
+          <div class="font-mono text-xs mt-1 font-semibold text-green-800 dark:text-green-200"><span class="num">ff = 1 + p</span></div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-red-50/90 dark:bg-red-950/40 border border-red-300/80 dark:border-red-800/60">
+          <div class="font-bold text-red-900 dark:text-red-300 text-xs">Minskning (<span class="num">p&nbsp;%</span>)</div>
+          <div class="font-mono text-xs mt-1 font-semibold text-red-800 dark:text-red-200"><span class="num">ff = 1 − p</span></div>
+        </div>
+      </div>
+
+      <div class="p-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 space-y-1 text-xs">
+        <div class="font-bold text-blue-950 dark:text-blue-200">Från procent till decimalform &amp; ff</div>
+        <div class="font-mono text-blue-900 dark:text-blue-300">
+          • Ökning <span class="num">4,5&nbsp;%</span> → <span class="num">p = 0,045</span> → <span class="num">ff = 1,045</span>
+        </div>
+        <div class="font-mono text-blue-900 dark:text-blue-300">
+          • Minskning <span class="num">15&nbsp;%</span> → <span class="num">p = 0,15</span> → <span class="num">ff = 0,85</span>
+        </div>
+      </div>
+
+      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 space-y-1 font-mono text-xs">
+        <div><span class="font-sans font-semibold text-slate-900 dark:text-white">En förändring:</span> <span class="num">Start · ff</span></div>
+        <div><span class="font-sans font-semibold text-slate-900 dark:text-white">Upprepad förändring:</span> <span class="num">Start · ff₁ · ff₂</span></div>
+      </div>
+
+      <div class="p-2.5 rounded-xl bg-cyan-50/80 dark:bg-cyan-950/40 border border-cyan-200/70 dark:border-cyan-800/60">
+        <div class="font-bold text-cyan-950 dark:text-cyan-200 text-xs">Avrundningsregler</div>
+        <p class="text-xs text-cyan-900/90 dark:text-cyan-300 mt-1 leading-relaxed">
+          Titta på siffran direkt till höger: <span class="num"><strong>0–4</strong> nedåt</span> (behåll siffran), <span class="num"><strong>5–9</strong> uppåt</span> (höj siffran med <span class="num">1</span>).
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. RÄKNARE POPOVER -->
+  <div
+    id="calc-popover"
+    class="w-[300px] max-w-[92vw] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-pop"
+  >
+    <div class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Räknare</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button
+          id="btnCopyCalc"
+          type="button"
+          class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer"
+        >
+          Kopiera svar
+        </button>
+        <button
+          id="btnCloseCalc"
+          type="button"
+          aria-label="Stäng räknare"
+          class="w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 dark:hover:text-white dark:hover:bg-slate-700 transition cursor-pointer"
+        >
+          ×
+        </button>
+      </div>
+    </div>
+
+    <div class="p-3 bg-slate-50/70 dark:bg-slate-950/60">
+      <div class="mb-2.5 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-right">
+        <div id="calcHistory" class="h-4 text-[11px] font-mono text-slate-400 dark:text-slate-500 truncate tabular-nums"></div>
+        <div id="calcDisplay" class="text-xl font-bold font-mono text-slate-900 dark:text-white truncate tabular-nums mt-0.5">0</div>
+      </div>
+
+      <div id="calcKeypad" class="grid grid-cols-4 gap-1.5 font-mono text-sm font-semibold">
+        <button type="button" data-calc-action="clear" class="py-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 dark:bg-rose-950/70 dark:hover:bg-rose-900/70 dark:text-rose-200 transition cursor-pointer">C</button>
+        <button type="button" data-calc-token="(" class="py-2 rounded-lg bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition cursor-pointer">(</button>
+        <button type="button" data-calc-token=")" class="py-2 rounded-lg bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition cursor-pointer">)</button>
+        <button type="button" data-calc-action="backspace" class="py-2 rounded-lg bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition cursor-pointer">⌫</button>
+
+        <button type="button" data-calc-token="7" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:hover:bg-slate-700 dark:text-white border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">7</button>
+        <button type="button" data-calc-token="8" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:hover:bg-slate-700 dark:text-white border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">8</button>
+        <button type="button" data-calc-token="9" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:hover:bg-slate-700 dark:text-white border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">9</button>
+        <button type="button" data-calc-token="÷" class="py-2 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 dark:bg-indigo-950/80 dark:hover:bg-indigo-900/80 dark:text-indigo-200 transition cursor-pointer">÷</button>
+
+        <button type="button" data-calc-token="4" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:hover:bg-slate-700 dark:text-white border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">4</button>
+        <button type="button" data-calc-token="5" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:hover:bg-slate-700 dark:text-white border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">5</button>
+        <button type="button" data-calc-token="6" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:hover:bg-slate-700 dark:text-white border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">6</button>
+        <button type="button" data-calc-token="×" class="py-2 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 dark:bg-indigo-950/80 dark:hover:bg-indigo-900/80 dark:text-indigo-200 transition cursor-pointer">×</button>
+
+        <button type="button" data-calc-token="1" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:hover:bg-slate-700 dark:text-white border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">1</button>
+        <button type="button" data-calc-token="2" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:hover:bg-slate-700 dark:text-white border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">2</button>
+        <button type="button" data-calc-token="3" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:hover:bg-slate-700 dark:text-white border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">3</button>
+        <button type="button" data-calc-token="−" class="py-2 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 dark:bg-indigo-950/80 dark:hover:bg-indigo-900/80 dark:text-indigo-200 transition cursor-pointer">−</button>
+
+        <button type="button" data-calc-token="0" class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:hover:bg-slate-700 dark:text-white border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">0</button>
+        <button type="button" data-calc-token="," class="py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 dark:bg-slate-800/60 dark:hover:bg-slate-700 dark:text-white border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">,</button>
+        <button type="button" data-calc-action="equals" class="py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer">=</button>
+        <button type="button" data-calc-token="+" class="py-2 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 dark:bg-indigo-950/80 dark:hover:bg-indigo-900/80 dark:text-indigo-200 transition cursor-pointer">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT                                                -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. SWEDISH NUMBER FORMATTING, NON-BREAKING WRAPPER & EXPRESSION PARSER
+    // =========================================================================
+
+    const NBSP = '\u00A0';
+
+    /**
+     * Wraps a number, percentage, currency, or formula in <span class="num">
+     * and converts regular spaces to non-breaking spaces so it never wraps across lines.
+     */
+    function numSpan(content) {
+      const safe = String(content).replace(/ /g, NBSP);
+      return `<span class="num">${safe}</span>`;
+    }
+
+    /**
+     * Parses a Swedish-formatted number string (with comma or dot decimal, spaces, unicode minus).
+     */
+    function parseSwedishNumber(raw) {
+      if (raw === null || raw === undefined) return NaN;
+      const cleaned = String(raw)
+        .trim()
+        .replace(/[\s\u00A0]+/g, '')
+        .replace(/−/g, '-')
+        .replace(/,/g, '.');
+      if (!cleaned || !/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(cleaned)) {
+        return NaN;
+      }
+      return Number(cleaned);
+    }
+
+    /**
+     * Formats a number using Swedish decimal comma and non-breaking thousand spaces.
+     */
+    function formatSwedishNumber(num, maxDecimals = 6) {
+      if (!Number.isFinite(num)) return 'Fel';
+      const factor = Math.pow(10, maxDecimals);
+      const rounded = Math.round(num * factor) / factor;
+      const parts = rounded.toString().split('.');
+      const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+      if (parts.length === 1) return intPart;
+      return `${intPart},${parts[1]}`;
+    }
+
+    /**
+     * Recursive-descent safe arithmetic expression evaluator supporting Swedish decimals & operators.
+     */
+    function evaluateExpression(rawExpr) {
+      try {
+        if (!rawExpr || !String(rawExpr).trim()) {
+          return { valid: false, value: NaN, normalized: '' };
+        }
+        let s = String(rawExpr).trim();
+        s = s.replace(/(?<=\d)[\s\u00A0]+(?=\d)/g, '');
+        s = s.replace(/[\s\u00A0]+/g, '');
+        s = s.replace(/,/g, '.');
+        s = s.replace(/[·×xX*]/g, '*');
+        s = s.replace(/[÷:/]/g, '/');
+        s = s.replace(/[−–]/g, '-');
+        s = s.replace(/²/g, '^2');
+        s = s.replace(/(\d|\))\(/g, '$1*(');
+
+        if (!/^[0-9.+\-*/^()]+$/.test(s)) {
+          return { valid: false, value: NaN, normalized: s };
+        }
+
+        let pos = 0;
+
+        function parseExpression() {
+          let left = parseTerm();
+          while (pos < s.length && (s[pos] === '+' || s[pos] === '-')) {
+            const op = s[pos++];
+            const right = parseTerm();
+            left = op === '+' ? left + right : left - right;
+          }
+          return left;
+        }
+
+        function parseTerm() {
+          let left = parsePower();
+          while (pos < s.length && (s[pos] === '*' || s[pos] === '/')) {
+            const op = s[pos++];
+            const right = parsePower();
+            if (op === '/' && Math.abs(right) < 1e-12) return NaN;
+            left = op === '*' ? left * right : left / right;
+          }
+          return left;
+        }
+
+        function parsePower() {
+          let base = parseUnary();
+          if (pos < s.length && s[pos] === '^') {
+            pos++;
+            const exp = parsePower();
+            base = Math.pow(base, exp);
+          }
+          return base;
+        }
+
+        function parseUnary() {
+          if (s[pos] === '+') {
+            pos++;
+            return parseUnary();
+          }
+          if (s[pos] === '-') {
+            pos++;
+            return -parseUnary();
+          }
+          return parsePrimary();
+        }
+
+        function parsePrimary() {
+          if (s[pos] === '(') {
+            pos++;
+            const val = parseExpression();
+            if (s[pos] !== ')') return NaN;
+            pos++;
+            return val;
+          }
+          const match = s.slice(pos).match(/^(\d+(\.\d+)?|\.\d+)/);
+          if (!match) return NaN;
+          pos += match[0].length;
+          return Number(match[0]);
+        }
+
+        const result = parseExpression();
+        if (pos !== s.length || !Number.isFinite(result)) {
+          return { valid: false, value: NaN, normalized: s };
+        }
+        return { valid: true, value: result, normalized: s };
+      } catch (err) {
+        return { valid: false, value: NaN, normalized: '' };
+      }
+    }
+
+    function approxEqual(a, b, tol = 1e-4) {
+      return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= tol;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function roundToPlace(val, placeKey) {
+      if (placeKey === 'ental') return Math.round(val);
+      if (placeKey === 'tiotal') return Math.round(val / 10) * 10;
+      if (placeKey === 'hundratal') return Math.round(val / 100) * 100;
+      return Math.round(val);
+    }
+
+    function buildRoundingMetadata(exactVal, placeKey) {
+      const rounded = roundToPlace(exactVal, placeKey);
+      const fixedStr = (Math.round(exactVal * 1000) / 1000).toFixed(3);
+      const placeNames = {
+        ental: 'ental',
+        tiotal: 'tiotal',
+        hundratal: 'hundratal',
+      };
+      return {
+        placeKey,
+        placeName: placeNames[placeKey] || placeKey,
+        exactStr: fixedStr,
+        exactFormatted: formatSwedishNumber(exactVal, 3),
+        roundedAnswer: rounded,
+      };
+    }
+
+    // =========================================================================
+    // 2. CURRICULUM QUESTION BANKS & DYNAMIC PROBLEM GENERATORS
+    // =========================================================================
+
+    // Phase 1: 1. FF guidad (6 tasks: 3 integer %, 3 decimal %)
+    // Steg 1: 1 + p or 1 − p | Steg 2: p in decimal form | Steg 3: ff
+    const FAS1_QUESTIONS = [
+      { id: 1, type: 'decrease', percent: 15, pDec: 0.15, ff: 0.85, labelHtml: `Minskning med ${numSpan('15 %')}` },
+      { id: 2, type: 'increase', percent: 20, pDec: 0.2, ff: 1.2, labelHtml: `Ökning med ${numSpan('20 %')}` },
+      { id: 3, type: 'decrease', percent: 8, pDec: 0.08, ff: 0.92, labelHtml: `Minskning med ${numSpan('8 %')}` },
+      { id: 4, type: 'increase', percent: 4.5, pDec: 0.045, ff: 1.045, labelHtml: `Ökning med ${numSpan('4,5 %')}` },
+      { id: 5, type: 'decrease', percent: 0.8, pDec: 0.008, ff: 0.992, labelHtml: `Minskning med ${numSpan('0,8 %')}` },
+      { id: 6, type: 'increase', percent: 12.5, pDec: 0.125, ff: 1.125, labelHtml: `Ökning med ${numSpan('12,5 %')}` },
+    ];
+
+    // Phase 2: 2. FF direkt (5 points to clear, -1 penalty on error)
+    // Starts with integer percentages and finishes with decimal percentages
+    const FAS2_POOL = [
+      { type: 'increase', percent: 25, ff: 1.25 },
+      { type: 'decrease', percent: 30, ff: 0.7 },
+      { type: 'increase', percent: 5, ff: 1.05 },
+      { type: 'increase', percent: 3.5, ff: 1.035 },
+      { type: 'decrease', percent: 12.4, ff: 0.876 },
+      { type: 'decrease', percent: 6, ff: 0.94 },
+      { type: 'increase', percent: 18, ff: 1.18 },
+      { type: 'increase', percent: 2.8, ff: 1.028 },
+      { type: 'decrease', percent: 4.5, ff: 0.955 },
+      { type: 'increase', percent: 0.6, ff: 1.006 },
+    ];
+
+    // Phase 3: 3. En förändring (3 tasks: MC -> Open -> Open + Rounding to ental)
+    const FAS3_QUESTIONS = [
+      {
+        id: 1,
+        mode: 'mc',
+        promptHtml: `En jacka kostar ${numSpan('800 kr')}. Priset sänks med ${numSpan('15 %')}.`,
+        visualPercent: -15,
+        stepALabelHtml: `Steg A · Välj rätt uttryck för det nya priset`,
+        options: [
+          {
+            key: 'A',
+            textHtml: numSpan('800 · 0,15'),
+            correct: false,
+            feedbackHtml: `${numSpan('0,15')} räknar bara ut rabatten i kronor (${numSpan('120 kr')}), inte vad jackan kostar efter sänkningen.`,
+          },
+          {
+            key: 'B',
+            textHtml: numSpan('800 · 1,15'),
+            correct: false,
+            feedbackHtml: `${numSpan('1,15')} motsvarar en prishöjning med ${numSpan('15 %')} (${numSpan('1 + 0,15')}). Här sänks priset.`,
+          },
+          {
+            key: 'C',
+            textHtml: numSpan('800 · 0,85'),
+            correct: true,
+            feedbackHtml: `Rätt! Efter en sänkning med ${numSpan('15 %')} återstår ${numSpan('85 %')} av priset, så ${numSpan('ff = 1 − 0,15 = 0,85')}.`,
+          },
+          {
+            key: 'D',
+            textHtml: numSpan('800 · 1,85'),
+            correct: false,
+            feedbackHtml: `${numSpan('1,85')} innebär en ökning med ${numSpan('85 %')}. Vid minskning med ${numSpan('15 %')} blir ${numSpan('ff = 0,85')}.`,
+          },
+        ],
+        stepBLabelHtml: `Steg B · Vad kostar jackan efter sänkningen? (kr)`,
+        expectedAnswer: 680,
+        exactAnswer: 680,
+        rounding: null,
+        unit: 'kr',
+      },
+      {
+        id: 2,
+        mode: 'open',
+        promptHtml: `En elsparkcykel kostar ${numSpan('14 500 kr')}. Priset höjs med ${numSpan('6 %')}.`,
+        visualPercent: 6,
+        startValue: 14500,
+        expectedFF: 1.06,
+        stepALabelHtml: `Steg A · Skriv uttrycket för det nya priset`,
+        stepBLabelHtml: `Steg B · Vad blir det nya priset? (kr)`,
+        expectedAnswer: 15370,
+        exactAnswer: 15370,
+        rounding: null,
+        unit: 'kr',
+      },
+      {
+        id: 3,
+        mode: 'open',
+        promptHtml: `En begagnad moped kostar ${numSpan('38 460 kr')} och minskar i värde med ${numSpan('12 %')} under år ${numSpan('1')}.`,
+        visualPercent: -12,
+        startValue: 38460,
+        expectedFF: 0.88,
+        stepALabelHtml: `Steg A · Skriv uttrycket för mopedens värde efter år ${numSpan('1')}`,
+        stepBLabelHtml: `Steg B · Vad är mopeden värd efter år ${numSpan('1')}? Avrunda till hela kronor.`,
+        expectedAnswer: 33845,
+        exactAnswer: 33844.8,
+        rounding: buildRoundingMetadata(33844.8, 'ental'),
+        unit: 'kr',
+      },
+    ];
+
+    /**
+     * Generates 3 dynamic randomized two-step problems for Phase 4 ("4. Två förändringar")
+     * featuring mixed increase & decrease:
+     * - Task 1: Multiple-choice combined expression (Start · ff1 · ff2) -> final answer
+     * - Task 2: Guided breakdown (ff1, ff2, then rounded final value)
+     * - Task 3: Open combined expression with quick-insert symbols + rounded final value
+     */
+    function generateFas4Tasks() {
+      const mcTemplates = [
+        { item: 'En dator kostade', start: 12000, p1: 15, t1: 'increase', p2: 20, t2: 'decrease', unit: 'kr' },
+        { item: 'En soffa kostade', start: 15000, p1: 20, t1: 'decrease', p2: 10, t2: 'increase', unit: 'kr' },
+        { item: 'En elcykel kostade', start: 20000, p1: 10, t1: 'increase', p2: 25, t2: 'decrease', unit: 'kr' },
+      ];
+      const t1 = pickRandom(mcTemplates);
+      const ff1_1 = t1.t1 === 'increase' ? 1 + t1.p1 / 100 : 1 - t1.p1 / 100;
+      const ff2_1 = t1.t2 === 'increase' ? 1 + t1.p2 / 100 : 1 - t1.p2 / 100;
+      const exact1 = Math.round(t1.start * ff1_1 * ff2_1 * 100) / 100;
+
+      const sStr1 = formatSwedishNumber(t1.start, 0);
+      const ff1Str1 = formatSwedishNumber(ff1_1, 2);
+      const ff2Str1 = formatSwedishNumber(ff2_1, 2);
+      const wrongDir1_1 = formatSwedishNumber(t1.t1 === 'increase' ? 1 - t1.p1 / 100 : 1 + t1.p1 / 100, 2);
+      const wrongDir2_1 = formatSwedishNumber(t1.t2 === 'increase' ? 1 - t1.p2 / 100 : 1 + t1.p2 / 100, 2);
+      const pOnly1_1 = formatSwedishNumber(t1.p1 / 100, 2);
+      const pOnly2_1 = formatSwedishNumber(t1.p2 / 100, 2);
+      const netSigned = (t1.t1 === 'increase' ? t1.p1 : -t1.p1) + (t1.t2 === 'increase' ? t1.p2 : -t1.p2);
+      const naiveCombinedFF = formatSwedishNumber(1 + netSigned / 100, 2);
+
+      const task1 = {
+        id: 1,
+        mode: 'mc',
+        promptHtml: `${t1.item} ${numSpan(`${sStr1} ${t1.unit}`)}. Priset ${
+          t1.t1 === 'increase' ? 'höjs' : 'sänks'
+        } först med ${numSpan(`${t1.p1} %`)} och ${
+          t1.t2 === 'increase' ? 'höjs' : 'sänks'
+        } sedan med ${numSpan(`${t1.p2} %`)}.`,
+        visualPercent: t1.t1 === 'increase' ? t1.p1 : -t1.p1,
+        stepALabelHtml: `Steg A · Välj rätt samlat uttryck för det nya priset`,
+        options: [
+          {
+            key: 'A',
+            textHtml: numSpan(`${sStr1} · ${pOnly1_1} · ${pOnly2_1}`),
+            correct: false,
+            feedbackHtml: `${numSpan(pOnly1_1)} och ${numSpan(pOnly2_1)} är bara själva procentandelarna, inte förändringsfaktorerna.`,
+          },
+          {
+            key: 'B',
+            textHtml: numSpan(`${sStr1} · ${ff1Str1} · ${ff2Str1}`),
+            correct: true,
+            feedbackHtml: `Rätt! Första förändringen ger ${numSpan(`ff₁ = ${ff1Str1}`)} och den andra ger ${numSpan(`ff₂ = ${ff2Str1}`)}.`,
+          },
+          {
+            key: 'C',
+            textHtml: numSpan(`${sStr1} · ${wrongDir1_1} · ${wrongDir2_1}`),
+            correct: false,
+            feedbackHtml: `Kontrollera riktningen: ökning ger ${numSpan('ff > 1')} och minskning ger ${numSpan('ff < 1')}.`,
+          },
+          {
+            key: 'D',
+            textHtml: numSpan(`${sStr1} · ${naiveCombinedFF}`),
+            correct: false,
+            feedbackHtml: `Vanlig fälla! Man kan inte bara lägga ihop procentsatserna eftersom den andra förändringen räknas på det nya värdet.`,
+          },
+        ],
+        stepBLabelHtml: `Steg B · Vad blir det nya priset efter båda förändringarna? (${t1.unit})`,
+        expectedAnswer: exact1,
+        exactAnswer: exact1,
+        rounding: null,
+        unit: t1.unit,
+      };
+
+      // Task 2: Guided breakdown (ff1, ff2, rounded final value)
+      const gStart = pickRandom([1420, 1680, 2350, 3140]);
+      const gP1 = pickRandom([6, 8, 12]);
+      const gP2 = pickRandom([9, 14, 15]);
+      const gFirstInc = Math.random() < 0.5;
+      const gFF1 = gFirstInc ? 1 + gP1 / 100 : 1 - gP1 / 100;
+      const gFF2 = gFirstInc ? 1 - gP2 / 100 : 1 + gP2 / 100;
+      const gExact = gStart * gFF1 * gFF2;
+      const gRound = buildRoundingMetadata(gExact, 'ental');
+
+      const task2 = {
+        id: 2,
+        mode: 'guided_ff',
+        promptHtml: `Ett medlemskap kostade ${numSpan(`${formatSwedishNumber(gStart, 0)} kr`)}. Priset ${
+          gFirstInc ? 'höjdes' : 'sänktes'
+        } år ${numSpan('1')} med ${numSpan(`${gP1} %`)} och ${
+          gFirstInc ? 'sänktes' : 'höjdes'
+        } år ${numSpan('2')} med ${numSpan(`${gP2} %`)}.`,
+        visualPercent: gFirstInc ? gP1 : -gP1,
+        startValue: gStart,
+        p1: gP1,
+        t1Increase: gFirstInc,
+        p2: gP2,
+        t2Increase: !gFirstInc,
+        expectedFF1: gFF1,
+        expectedFF2: gFF2,
+        stepALabelHtml: `Steg a · Förändringsfaktor år ${numSpan('1')}`,
+        stepBLabelHtml: `Steg b · Förändringsfaktor år ${numSpan('2')}`,
+        stepCLabelHtml: `Steg c · Vad kostar medlemskapet efter år ${numSpan('2')}? Avrunda till hela kronor.`,
+        expectedAnswer: gRound.roundedAnswer,
+        exactAnswer: gExact,
+        rounding: gRound,
+        unit: 'kr',
+      };
+
+      // Task 3: Open combined expression + rounding to ental or tiotal
+      const oStart = pickRandom([4380, 5690, 7420, 8950]);
+      const oP1 = pickRandom([12, 18, 22]);
+      const oP2 = pickRandom([7.5, 14, 16]);
+      const oFirstDec = Math.random() < 0.5;
+      const oFF1 = oFirstDec ? 1 - oP1 / 100 : 1 + oP1 / 100;
+      const oFF2 = oFirstDec ? 1 + oP2 / 100 : 1 - oP2 / 100;
+      const oExact = oStart * oFF1 * oFF2;
+      const oPlace = pickRandom(['ental', 'tiotal']);
+      const oRound = buildRoundingMetadata(oExact, oPlace);
+
+      const task3 = {
+        id: 3,
+        mode: 'open',
+        promptHtml: `En kamera kostade ${numSpan(`${formatSwedishNumber(oStart, 0)} kr`)}. Priset ${
+          oFirstDec ? 'sänktes' : 'höjdes'
+        } först med ${numSpan(`${formatSwedishNumber(oP1, 1)} %`)} och ${
+          oFirstDec ? 'höjdes' : 'sänktes'
+        } sedan med ${numSpan(`${formatSwedishNumber(oP2, 1)} %`)}.`,
+        visualPercent: oFirstDec ? -oP1 : oP1,
+        startValue: oStart,
+        p1: oP1,
+        t1Increase: !oFirstDec,
+        p2: oP2,
+        t2Increase: oFirstDec,
+        expectedFF1: oFF1,
+        expectedFF2: oFF2,
+        stepALabelHtml: `Steg A · Skriv ett samlat uttryck för kamerans nya pris`,
+        stepBLabelHtml: `Steg B · Vad kostar kameran efter båda förändringarna? Avrunda till ${
+          oPlace === 'tiotal' ? 'tiotal kronor' : 'hela kronor'
+        }.`,
+        expectedAnswer: oRound.roundedAnswer,
+        exactAnswer: oExact,
+        rounding: oRound,
+        unit: 'kr',
+      };
+
+      return [task1, task2, task3];
+    }
+
+    /**
+     * Generates a fresh dynamic problem for Phase 5 ("5. Blandad direkt"),
+     * heavily weighted (~70%) toward two-step repeated changes (mixed increase & decrease + rounding),
+     * plus occasional (~15%) one-step changes and (~15%) direct ff questions.
+     */
+    function generateFas5Question() {
+      const roll = Math.random();
+
+      if (roll < 0.15) {
+        const isInc = Math.random() < 0.5;
+        const pct = pickRandom([3.5, 4.2, 6.5, 14, 18, 24, 0.9]);
+        const ff = Math.round((isInc ? 1 + pct / 100 : 1 - pct / 100) * 10000) / 10000;
+        return {
+          kind: 'direct_ff',
+          category: 'ff',
+          promptHtml: `Ange förändringsfaktorn vid en ${isInc ? 'ökning' : 'minskning'} med ${numSpan(
+            `${formatSwedishNumber(pct, 1)} %`
+          )}.`,
+          isIncrease: isInc,
+          percent: pct,
+          expectedFF: ff,
+          stepALabelHtml: `Förändringsfaktor (ff)`,
+          expectedAnswer: ff,
+          exactAnswer: ff,
+          rounding: null,
+          unit: '',
+        };
+      }
+
+      if (roll < 0.3) {
+        const start = pickRandom([2450, 4890, 12650, 19340]);
+        const pct = pickRandom([6, 8.5, 13, 17]);
+        const isInc = Math.random() < 0.5;
+        const ff = Math.round((isInc ? 1 + pct / 100 : 1 - pct / 100) * 10000) / 10000;
+        const exact = start * ff;
+        const roundMeta = buildRoundingMetadata(exact, 'ental');
+        return {
+          kind: 'one_step',
+          category: 'expr',
+          promptHtml: `En vara kostar ${numSpan(`${formatSwedishNumber(start, 0)} kr`)}. Priset ${
+            isInc ? 'höjs' : 'sänks'
+          } med ${numSpan(`${formatSwedishNumber(pct, 1)} %`)}.`,
+          startValue: start,
+          isIncrease: isInc,
+          percent: pct,
+          expectedFF: ff,
+          stepALabelHtml: `Steg A · Skriv uttrycket för det nya priset`,
+          stepBLabelHtml: `Steg B · Vad blir det nya priset? Avrunda till hela kronor.`,
+          expectedAnswer: roundMeta.roundedAnswer,
+          exactAnswer: exact,
+          rounding: roundMeta,
+          unit: 'kr',
+        };
+      }
+
+      const scenarios = [
+        { prefix: 'En jacka kostade', unit: 'kr', place: 'ental' },
+        { prefix: 'En laptop kostade', unit: 'kr', place: 'tiotal' },
+        { prefix: 'En skoter kostade', unit: 'kr', place: 'tiotal' },
+        { prefix: 'En biljett kostade', unit: 'kr', place: 'ental' },
+      ];
+      const sc = pickRandom(scenarios);
+      const start = sc.place === 'tiotal' ? randInt(45, 185) * 100 + randInt(1, 9) * 10 : randInt(650, 2950);
+      const p1 = pickRandom([6, 8, 12, 15, 20]);
+      const p2 = pickRandom([5, 7.5, 10, 14, 18]);
+      const firstInc = Math.random() < 0.5;
+      const ff1 = Math.round((firstInc ? 1 + p1 / 100 : 1 - p1 / 100) * 10000) / 10000;
+      const ff2 = Math.round((firstInc ? 1 - p2 / 100 : 1 + p2 / 100) * 10000) / 10000;
+      const exact = start * ff1 * ff2;
+      const roundMeta = buildRoundingMetadata(exact, sc.place);
+
+      return {
+        kind: 'two_step',
+        category: 'expr',
+        promptHtml: `${sc.prefix} ${numSpan(`${formatSwedishNumber(start, 0)} ${sc.unit}`)}. Priset ${
+          firstInc ? 'höjdes' : 'sänktes'
+        } först med ${numSpan(`${formatSwedishNumber(p1, 1)} %`)} och ${
+          firstInc ? 'sänktes' : 'höjdes'
+        } sedan med ${numSpan(`${formatSwedishNumber(p2, 1)} %`)}.`,
+        startValue: start,
+        p1,
+        t1Increase: firstInc,
+        p2,
+        t2Increase: !firstInc,
+        expectedFF1: ff1,
+        expectedFF2: ff2,
+        stepALabelHtml: `Steg A · Skriv ett samlat uttryck för det nya priset`,
+        stepBLabelHtml: `Steg B · Vad blir det nya priset? Avrunda till ${
+          sc.place === 'tiotal' ? 'tiotal kronor' : 'hela kronor'
+        }.`,
+        expectedAnswer: roundMeta.roundedAnswer,
+        exactAnswer: exact,
+        rounding: roundMeta,
+        unit: sc.unit,
+      };
+    }
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+
+    const state = {
+      activeTab: 'begrepp',
+      darkMode: false,
+      unlockedAll: false,
+      lastFocusedInputId: null,
+
+      // Begrepp interactive slider
+      begreppPercent: 25,
+
+      // Phase 1: 1. FF guidad (6 tasks, guided, no penalty)
+      fas1Index: 0,
+      fas1Completed: Array(FAS1_QUESTIONS.length).fill(false),
+      fas1Step1: null, // 'plus' | 'minus' | null
+      fas1Step2Done: false,
+      fas1PDecInput: '',
+      fas1FFInput: '',
+      fas1Feedback: null,
+
+      // Phase 2: 2. FF direkt (5 points to clear, -1 penalty)
+      fas2Score: 0,
+      fas2PoolCursor: 0,
+      fas2Input: '',
+      fas2Feedback: null,
+      fas2ShowVisual: false,
+
+      // Phase 3: 3. En förändring (3 tasks, guided, no penalty)
+      fas3Index: 0,
+      fas3Completed: Array(FAS3_QUESTIONS.length).fill(false),
+      fas3StepADone: false,
+      fas3SelectedOption: null,
+      fas3ExprInput: '',
+      fas3AnsInput: '',
+      fas3FeedbackA: null,
+      fas3FeedbackB: null,
+      fas3LeftAid: null, // null | 'anchor' | 'position'
+
+      // Phase 4: 4. Två förändringar (3 dynamic tasks, guided, no penalty)
+      fas4Tasks: generateFas4Tasks(),
+      fas4Index: 0,
+      fas4Completed: [false, false, false],
+      fas4StepADone: false,
+      fas4StepBDone: false,
+      fas4SelectedOption: null,
+      fas4ExprInput: '',
+      fas4FF1Input: '',
+      fas4FF2Input: '',
+      fas4AnsInput: '',
+      fas4FeedbackA: null,
+      fas4FeedbackB: null,
+      fas4FeedbackC: null,
+      fas4LeftAid: null, // null | 'anchor' | 'position'
+
+      // Phase 5: 5. Blandad direkt (6 points to clear, -1 penalty, NO visual help)
+      fas5Score: 0,
+      fas5Mistakes: 0,
+      fas5ErrorStats: { ff: 0, expr: 0 },
+      fas5Current: generateFas5Question(),
+      fas5StepADone: false,
+      fas5ExprInput: '',
+      fas5AnsInput: '',
+      fas5FeedbackA: null,
+      fas5FeedbackB: null,
+    };
+
+    // =========================================================================
+    // 4. ROOT POPOVERS (#lathund-popover & #calc-popover) WITH TIMESTAMP GUARD
+    // =========================================================================
+
+    let activePopover = null;
+    let lastPopoverOpenTime = 0;
+
+    function closeAllPopovers() {
+      const lathund = document.getElementById('lathund-popover');
+      const calc = document.getElementById('calc-popover');
+      if (lathund) lathund.classList.remove('is-open');
+      if (calc) calc.classList.remove('is-open');
+      activePopover = null;
+    }
+
+    function openOrTogglePopover(name) {
+      const targetId = name === 'lathund' ? 'lathund-popover' : 'calc-popover';
+      const panel = document.getElementById(targetId);
+      if (!panel) return;
+
+      const wasOpen = panel.classList.contains('is-open');
+      closeAllPopovers();
+
+      if (!wasOpen) {
+        panel.classList.add('is-open');
+        activePopover = name;
+        lastPopoverOpenTime = performance.now();
+      }
+    }
+
+    // Calculator state & functions
+    const calcState = {
+      expr: '',
+      justEvaluated: false,
+    };
+
+    function updateCalcDisplay() {
+      const displayEl = document.getElementById('calcDisplay');
+      if (displayEl) displayEl.textContent = calcState.expr || '0';
+    }
+
+    function calcInput(token) {
+      if (calcState.justEvaluated) {
+        if (['+', '−', '×', '÷'].includes(token)) {
+          calcState.justEvaluated = false;
+        } else {
+          calcState.expr = '';
+          calcState.justEvaluated = false;
+        }
+      }
+      calcState.expr += token;
+      updateCalcDisplay();
+    }
+
+    function calcBackspace() {
+      calcState.expr = calcState.expr.slice(0, -1);
+      calcState.justEvaluated = false;
+      updateCalcDisplay();
+    }
+
+    function calcClear() {
+      calcState.expr = '';
+      calcState.justEvaluated = false;
+      const histEl = document.getElementById('calcHistory');
+      if (histEl) histEl.textContent = '';
+      updateCalcDisplay();
+    }
+
+    function calcEvaluate() {
+      if (!calcState.expr) return;
+      const res = evaluateExpression(calcState.expr);
+      const histEl = document.getElementById('calcHistory');
+      if (!res.valid) {
+        if (histEl) histEl.textContent = 'Ogiltigt uttryck';
+        return;
+      }
+      if (histEl) histEl.textContent = `${calcState.expr} =`;
+      calcState.expr = formatSwedishNumber(res.value, 6);
+      calcState.justEvaluated = true;
+      updateCalcDisplay();
+    }
+
+    function insertCalcResultIntoActiveInput() {
+      if (calcState.expr && !calcState.justEvaluated && /[+−×÷*/()]/.test(calcState.expr)) {
+        calcEvaluate();
+      }
+      const val = (calcState.expr || '0').replace(/\u00A0/g, ' ');
+
+      try {
+        const temp = document.createElement('textarea');
+        temp.value = val;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      } catch (err) {
+        // Ignore clipboard restrictions
+      }
+
+      let targetInput = state.lastFocusedInputId ? document.getElementById(state.lastFocusedInputId) : null;
+      if (!targetInput) {
+        const candidates = document.querySelectorAll('#mainWorkspace input[type="text"]');
+        for (const inp of candidates) {
+          if (!inp.disabled && inp.offsetParent !== null) {
+            targetInput = inp;
+            break;
+          }
+        }
+      }
+
+      if (targetInput) {
+        targetInput.value = val;
+        targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+        targetInput.focus();
+      }
+
+      const btn = document.getElementById('btnCopyCalc');
+      if (btn) {
+        btn.textContent = targetInput ? 'Infogat!' : 'Kopierat!';
+        setTimeout(() => {
+          btn.textContent = 'Kopiera svar';
+        }, 1200);
+      }
+    }
+
+    // =========================================================================
+    // 5. SEQUENTIAL PHASE UNLOCKING & TAB NAVIGATION
+    // =========================================================================
+
+    function isPhaseUnlocked(tabId) {
+      if (state.unlockedAll) return true;
+      if (tabId === 'begrepp' || tabId === 'fas1') return true;
+      if (tabId === 'fas2') return state.fas1Completed.every(Boolean);
+      if (tabId === 'fas3') return state.fas2Score >= 5;
+      if (tabId === 'fas4') return state.fas3Completed.every(Boolean);
+      if (tabId === 'fas5') return state.fas4Completed.every(Boolean);
+      return false;
+    }
+
+    function showLockNotice(msg) {
+      const el = document.getElementById('lockNoticeBanner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._hideTimer);
+      el._hideTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3200);
+    }
+
+    function switchTab(tabId) {
+      if (!isPhaseUnlocked(tabId)) {
+        const lockReasons = {
+          fas2: 'Slutför alla 6 uppgifter i 1. FF guidad för att låsa upp 2. FF direkt.',
+          fas3: 'Samla 5 poäng i 2. FF direkt för att låsa upp 3. En förändring.',
+          fas4: 'Slutför alla 3 uppgifter i 3. En förändring för att låsa upp 4. Två förändringar.',
+          fas5: 'Slutför alla 3 uppgifter i 4. Två förändringar för att låsa upp 5. Blandad direkt.',
+        };
+        showLockNotice(lockReasons[tabId] || 'Fasen är låst.');
+        return;
+      }
+
+      if (state.activeTab === 'fas5' && (tabId === 'fas2' || tabId === 'fas3') && state.fas5Mistakes >= 3) {
+        state.fas5Mistakes = 0;
+        state.fas5ErrorStats = { ff: 0, expr: 0 };
+        state.fas5StepADone = false;
+        state.fas5ExprInput = '';
+        state.fas5AnsInput = '';
+        state.fas5FeedbackA = null;
+        state.fas5FeedbackB = null;
+        state.fas5Current = generateFas5Question();
+      }
+
+      state.activeTab = tabId;
+      updateHeaderTabs();
+      renderActiveView();
+    }
+
+    function updateHeaderTabs() {
+      const tabs = document.querySelectorAll('.phase-tab');
+      tabs.forEach((btn) => {
+        const tabId = btn.getAttribute('data-tab');
+        const isCurrent = tabId === state.activeTab;
+        const unlocked = isPhaseUnlocked(tabId);
+
+        if (isCurrent) {
+          btn.className =
+            'phase-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap bg-blue-700 text-white shadow-xs';
+        } else if (!unlocked) {
+          btn.className =
+            'phase-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap text-slate-400 dark:text-slate-500 bg-slate-100/60 dark:bg-slate-800/40 opacity-75';
+        } else {
+          btn.className =
+            'phase-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap text-slate-700 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-200 dark:hover:text-white dark:hover:bg-slate-800';
+        }
+      });
+
+      const lockMap = ['fas1', 'fas2', 'fas3', 'fas4', 'fas5'];
+      lockMap.forEach((id) => {
+        const lockEl = document.getElementById(`lock-${id}`);
+        if (lockEl) {
+          lockEl.textContent = isPhaseUnlocked(id) ? '' : '🔒';
+        }
+      });
+
+      const counts = [
+        { id: 'badge-fas1', done: state.fas1Completed.filter(Boolean).length, total: 6, tab: 'fas1' },
+        { id: 'badge-fas2', done: state.fas2Score, total: 5, tab: 'fas2' },
+        { id: 'badge-fas3', done: state.fas3Completed.filter(Boolean).length, total: 3, tab: 'fas3' },
+        { id: 'badge-fas4', done: state.fas4Completed.filter(Boolean).length, total: 3, tab: 'fas4' },
+        { id: 'badge-fas5', done: state.fas5Score, total: 6, tab: 'fas5' },
+      ];
+
+      counts.forEach(({ id, done, total, tab }) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const isCurrent = state.activeTab === tab;
+        const isComplete = done >= total;
+        el.textContent = isComplete ? `✓ ${done}/${total}` : `${done}/${total}`;
+        if (isCurrent) {
+          el.className = 'num px-1.5 py-0.5 rounded-md text-[11px] font-mono bg-blue-800 text-white';
+        } else if (isComplete) {
+          el.className =
+            'num px-1.5 py-0.5 rounded-md text-[11px] font-mono bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-200';
+        } else {
+          el.className =
+            'num px-1.5 py-0.5 rounded-md text-[11px] font-mono bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. HIGH-CONTRAST "100 %-ANKARET" & "POSITIONSSYSTEMET" VISUALS
+    // =========================================================================
+
+    function renderAnchorBarHTML(signedPercent, stageOptions = {}) {
+      const {
+        step1Done = true,
+        step2Done = true,
+        step3Done = true,
+        subtitle = `Startvärdet är alltid ${numSpan('100 %')} (${numSpan('1,00')})`,
+      } = stageOptions;
+
+      const isIncrease = signedPercent >= 0;
+      const absP = Math.abs(signedPercent);
+      const totalPercent = Math.round((100 + signedPercent) * 1000) / 1000;
+      const ff = Math.round((1 + signedPercent / 100) * 10000) / 10000;
+
+      const maxScale = 220;
+      const anchorWidthPct = (100 / maxScale) * 100;
+      const changeWidthPct = Math.min(120, (absP / maxScale) * 100);
+      const remainingWidthPct = Math.max(4, ((100 - absP) / maxScale) * 100);
+
+      const pStr = formatSwedishNumber(absP, 2);
+      const pDecStr = formatSwedishNumber(absP / 100, 4);
+      const totalStr = formatSwedishNumber(totalPercent, 2);
+      const ffStr = formatSwedishNumber(ff, 4);
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold text-white" style="background-color:#1d4ed8;">
+                ${numSpan('100 %-ankaret')}
+              </span>
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                ${subtitle}
+              </span>
+            </div>
+            <span
+              class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg text-white"
+              style="background-color:${isIncrease ? '#16a34a' : '#dc2626'};"
+            >
+              ${numSpan(isIncrease ? `+${pStr} %` : `−${pStr} %`)}
+            </span>
+          </div>
+
+          <div class="space-y-2.5">
+            <!-- Original 100 % Anchor Bar: Deep Royal Blue (#1d4ed8) -->
+            <div>
+              <div class="flex justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <span>Ursprungligt värde (${numSpan('100 %')})</span>
+                <span class="font-mono">${numSpan('1,00')}</span>
+              </div>
+              <div class="w-full h-7 rounded-lg bg-slate-100 dark:bg-slate-800/80 overflow-hidden flex items-center p-0.5">
+                <div
+                  style="width: ${anchorWidthPct}%; background-color: #1d4ed8;"
+                  class="h-full rounded-md text-white text-xs font-mono font-bold flex items-center justify-center transition-all duration-200 shadow-xs"
+                >
+                  ${numSpan('100 %')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Resulting Bar -->
+            <div>
+              <div class="flex justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <span>${isIncrease ? `Efter ökning (${numSpan(`+${pStr} %`)})` : `Kvar efter minskning (${numSpan(`−${pStr} %`)})`}</span>
+                <span class="font-mono font-bold text-blue-700 dark:text-blue-300">
+                  ${step3Done ? numSpan(`${totalStr} % → ff = ${ffStr}`) : step2Done ? numSpan(`${totalStr} %`) : numSpan('? %')}
+                </span>
+              </div>
+              <div class="w-full h-8 rounded-lg bg-slate-100 dark:bg-slate-800/80 overflow-hidden flex items-center p-0.5 gap-0.5">
+                ${
+                  isIncrease
+                    ? `
+                      <div
+                        style="width: ${anchorWidthPct}%; background-color: #1d4ed8;"
+                        class="h-full rounded-l-md text-white text-xs font-mono font-bold flex items-center justify-center transition-all duration-200"
+                      >
+                        ${numSpan('100 %')}
+                      </div>
+                      <div
+                        style="width: ${changeWidthPct}%; background-color: #16a34a; opacity: ${step1Done ? '1' : '0.45'};"
+                        class="h-full rounded-r-md text-white text-xs font-mono font-bold flex items-center justify-center transition-all duration-200 overflow-hidden px-1"
+                      >
+                        ${numSpan(`+${pStr} %`)}
+                      </div>
+                    `
+                    : `
+                      <div
+                        style="width: ${remainingWidthPct}%; background-color: #1d4ed8;"
+                        class="h-full rounded-l-md text-white text-xs font-mono font-bold flex items-center justify-center transition-all duration-200 overflow-hidden px-1"
+                      >
+                        ${step2Done ? numSpan(`${totalStr} %`) : numSpan('100 % − p')}
+                      </div>
+                      <div
+                        style="width: ${changeWidthPct}%; background-color: #dc2626; opacity: ${step1Done ? '1' : '0.45'};"
+                        class="h-full rounded-r-md text-white text-[11px] font-mono font-bold flex items-center justify-center transition-all duration-200 overflow-hidden px-1"
+                      >
+                        ${numSpan(`−${pStr} %`)}
+                      </div>
+                    `
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Formula Summary Strip -->
+          <div class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <span class="text-slate-700 dark:text-slate-200">
+              ${
+                step2Done
+                  ? numSpan(`1 ${isIncrease ? '+' : '−'} ${pDecStr}`)
+                  : step1Done
+                  ? numSpan(`1 ${isIncrease ? '+' : '−'} p`)
+                  : numSpan('1 ± p')
+              }
+            </span>
+            <span class="font-bold text-blue-700 dark:text-blue-300">
+              ${
+                step3Done
+                  ? numSpan(`ff = 1 ${isIncrease ? '+' : '−'} ${pDecStr} = ${ffStr}`)
+                  : step2Done
+                  ? numSpan(`ff = 1 ${isIncrease ? '+' : '−'} ${pDecStr}`)
+                  : numSpan('ff = ?')
+              }
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPositionssystemCardHTML(roundingInfo) {
+      const { placeKey, placeName, exactStr, exactFormatted } = roundingInfo;
+      const [rawInt, rawDec = ''] = exactStr.split('.');
+
+      const intCols = [
+        { key: 'tiotusental', label: 'Tiotusental' },
+        { key: 'tusental', label: 'Tusental' },
+        { key: 'hundratal', label: 'Hundratal' },
+        { key: 'tiotal', label: 'Tiotal' },
+        { key: 'ental', label: 'Ental' },
+      ];
+      const decCols = [
+        { key: 'tiondelar', label: 'Tiondelar' },
+        { key: 'hundradelar', label: 'Hundradelar' },
+        { key: 'tusendelar', label: 'Tusendelar' },
+      ];
+
+      const paddedInt = rawInt.padStart(5, ' ');
+      const paddedDec = rawDec.padEnd(3, '0');
+
+      const columns = [
+        ...intCols.map((col, idx) => ({
+          key: col.key,
+          label: col.label,
+          digit: paddedInt[idx] === ' ' ? '–' : paddedInt[idx],
+          isComma: false,
+        })),
+        { key: 'comma', label: '', digit: ',', isComma: true },
+        ...decCols.map((col, idx) => ({
+          key: col.key,
+          label: col.label,
+          digit: paddedDec[idx] || '0',
+          isComma: false,
+        })),
+      ];
+
+      const targetIdx = columns.findIndex((c) => c.key === placeKey);
+      let decidingIdx = targetIdx + 1;
+      if (columns[decidingIdx] && columns[decidingIdx].isComma) {
+        decidingIdx += 1;
+      }
+
+      const targetCol = columns[targetIdx];
+      const decidingCol = columns[decidingIdx];
+      const decidingDigit = Number(decidingCol ? decidingCol.digit : 0);
+      const roundsUp = decidingDigit >= 5;
+
+      const gridHtml = columns
+        .map((col, idx) => {
+          if (col.isComma) {
+            return `
+              <div class="flex flex-col items-center justify-center pt-3 px-0.5">
+                <span class="text-xl font-extrabold text-slate-400 dark:text-slate-500">,</span>
+              </div>
+            `;
+          }
+          const isTarget = idx === targetIdx;
+          const isDeciding = idx === decidingIdx;
+
+          let boxStyle =
+            'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200';
+          let badge = '<span class="h-3.5"></span>';
+
+          if (isTarget) {
+            boxStyle =
+              'bg-amber-50 dark:bg-amber-950/60 border-amber-500 ring-2 ring-amber-500/40 text-amber-950 dark:text-amber-200';
+            badge =
+              '<span class="px-1 py-0.2 rounded text-[9px] font-bold uppercase bg-amber-500 text-white leading-tight">Avrunda</span>';
+          } else if (isDeciding) {
+            boxStyle =
+              'bg-cyan-50 dark:bg-cyan-950/60 border-cyan-500 ring-2 ring-cyan-500/40 text-cyan-950 dark:text-cyan-200';
+            badge =
+              '<span class="px-1 py-0.2 rounded text-[9px] font-bold uppercase bg-cyan-600 text-white leading-tight">Beslut</span>';
+          }
+
+          return `
+            <div class="flex-1 min-w-0 rounded-xl border py-2 px-1 flex flex-col items-center justify-between gap-1 ${boxStyle}">
+              <span class="text-[9px] font-semibold tracking-tight text-center truncate w-full opacity-85">${col.label}</span>
+              <span class="text-lg font-mono font-extrabold tabular-nums">${col.digit}</span>
+              ${badge}
+            </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800/80 p-4 shadow-xs space-y-3 animate-pop">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-500 text-white">
+              Positionssystemet
+            </span>
+            <span class="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300">
+              Exakt: ${numSpan(exactFormatted)} · ${placeName}
+            </span>
+          </div>
+
+          <div class="flex items-stretch gap-1">
+            ${gridHtml}
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 text-xs space-y-1 leading-relaxed text-slate-700 dark:text-slate-200">
+            <div>
+              • Avrundningssiffra (<span class="font-semibold text-amber-700 dark:text-amber-300">${targetCol.label.toLowerCase()}</span>): ${numSpan(targetCol.digit)}
+            </div>
+            <div>
+              • Beslutssiffra till höger (<span class="font-semibold text-cyan-700 dark:text-cyan-300">${decidingCol.label.toLowerCase()}</span>): ${numSpan(decidingCol.digit)}
+            </div>
+            <div class="font-semibold text-slate-900 dark:text-white pt-0.5">
+              Regel: ${numSpan(decidingCol.digit)} tillhör ${roundsUp ? `${numSpan('5–9')} → höj` : `${numSpan('0–4')} → behåll`} avrundningssiffran.
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNeutralStatusCardHTML({ phaseBadge, title, subtitle, doneCount, totalCount, penaltyBadge = false, extraHtml = '' }) {
+      const pct = Math.min(100, Math.round((doneCount / totalCount) * 100));
+      return `
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">${phaseBadge}</span>
+              <div class="flex items-center gap-1.5">
+                ${
+                  penaltyBadge
+                    ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200">${numSpan('Fel = −1 p')}</span>`
+                    : ''
+                }
+                <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                  ${numSpan(`${doneCount}/${totalCount}`)}
+                </span>
+              </div>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">${title}</h3>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${subtitle}</p>
+          </div>
+
+          ${extraHtml}
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <span>Måluppfyllelse</span>
+              <span class="font-mono">${numSpan(`${pct} %`)}</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden p-0.5">
+              <div
+                style="width: ${pct}%; background-color: #1d4ed8;"
+                class="h-full rounded-full transition-all duration-300"
+              ></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. QUICK-INSERT SYMBOL BAR ("·" AND ",") FOR EXPRESSION INPUTS
+    // =========================================================================
+
+    function renderQuickSymbolsHTML(targetInputId) {
+      return `
+        <div class="inline-flex items-center gap-1">
+          <button
+            type="button"
+            data-action="insert-symbol"
+            data-target="${targetInputId}"
+            data-symbol="·"
+            aria-label="Infoga multiplikationstecken"
+            class="w-9 h-9 rounded-xl font-mono text-base font-extrabold bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 dark:bg-slate-800 dark:hover:bg-blue-950 dark:text-slate-100 border border-slate-300 dark:border-slate-700 transition cursor-pointer flex items-center justify-center"
+          >
+            ·
+          </button>
+          <button
+            type="button"
+            data-action="insert-symbol"
+            data-target="${targetInputId}"
+            data-symbol=","
+            aria-label="Infoga decimalkomma"
+            class="w-9 h-9 rounded-xl font-mono text-base font-extrabold bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 dark:bg-slate-800 dark:hover:bg-blue-950 dark:text-slate-100 border border-slate-300 dark:border-slate-700 transition cursor-pointer flex items-center justify-center"
+          >
+            ,
+          </button>
+        </div>
+      `;
+    }
+
+    function insertSymbolIntoInput(targetId, symbol) {
+      const inp = document.getElementById(targetId);
+      if (!inp) return;
+      const start = inp.selectionStart ?? inp.value.length;
+      const end = inp.selectionEnd ?? inp.value.length;
+      const nextVal = inp.value.slice(0, start) + symbol + inp.value.slice(end);
+      inp.value = nextVal;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.focus();
+      const cursorPos = start + symbol.length;
+      inp.setSelectionRange(cursorPos, cursorPos);
+    }
+
+    // =========================================================================
+    // 8. TAB 1: BEGREPP (TWO-COLUMN INTERACTIVE EXPLORATION)
+    // =========================================================================
+
+    function renderBegreppView() {
+      const p = state.begreppPercent;
+      const presets = [-50, -20, -15, 5, 12, 25, 100];
+      const tableRows = [-50, -20, -15, 5, 12, 25, 100];
+
+      const liveFF = 1 + p / 100;
+      const liveChangeKr = 1000 * (p / 100);
+      const liveNewVal = 1000 * liveFF;
+
+      const presetButtonsHtml = presets
+        .map((val) => {
+          const active = val === p;
+          const label = val > 0 ? `+${val} %` : `−${Math.abs(val)} %`;
+          return `
+            <button
+              type="button"
+              data-action="begrepp-preset"
+              data-val="${val}"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold transition cursor-pointer ${
+                active
+                  ? 'bg-blue-700 text-white shadow-xs'
+                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700'
+              }"
+            >
+              ${numSpan(label)}
+            </button>
+          `;
+        })
+        .join('');
+
+      const rowsHtml = tableRows
+        .map((rowP) => {
+          const isInc = rowP >= 0;
+          const absP = Math.abs(rowP);
+          const changeKr = 1000 * (rowP / 100);
+          const ff = 1 + rowP / 100;
+          const newVal = 1000 * ff;
+          const isHighlighted = rowP === p;
+
+          return `
+            <tr
+              data-action="begrepp-preset"
+              data-val="${rowP}"
+              class="cursor-pointer transition border-b border-slate-100 dark:border-slate-800/80 ${
+                isHighlighted
+                  ? 'bg-blue-50/90 dark:bg-blue-950/50 font-semibold'
+                  : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+              }"
+            >
+              <td class="py-1.5 px-3 font-mono text-xs text-slate-600 dark:text-slate-300">${numSpan('1 000 kr')}</td>
+              <td class="py-1.5 px-3 font-mono text-xs ${isInc ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}">
+                ${
+                  isInc
+                    ? numSpan(`+${absP} % (+${formatSwedishNumber(changeKr, 0)} kr)`)
+                    : numSpan(`−${absP} % (−${formatSwedishNumber(Math.abs(changeKr), 0)} kr)`)
+                }
+              </td>
+              <td class="py-1.5 px-3 font-mono text-xs text-slate-900 dark:text-white">
+                ${numSpan(`${formatSwedishNumber(newVal, 0)} kr`)}
+              </td>
+              <td class="py-1.5 px-3 font-mono text-xs text-right font-bold text-blue-700 dark:text-blue-300">
+                ${numSpan(formatSwedishNumber(ff, 2))}
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch animate-pop">
+          <!-- LEFT COLUMN: High-Contrast Visual 100 %-ankaret + Presets + Slider -->
+          <div class="lg:col-span-6 flex flex-col justify-between gap-3">
+            ${renderAnchorBarHTML(p)}
+
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Snabbval</span>
+                <div class="flex flex-wrap gap-1.5">
+                  ${presetButtonsHtml}
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-mono text-slate-500">${numSpan('−90 %')}</span>
+                <input
+                  id="begreppSlider"
+                  type="range"
+                  min="-90"
+                  max="150"
+                  step="1"
+                  value="${p}"
+                  aria-label="Välj procentuell förändring"
+                  class="anchor-slider flex-1 bg-slate-200 dark:bg-slate-700"
+                />
+                <span class="text-xs font-mono text-slate-500 text-right">${numSpan('+150 %')}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: Concept Explanation + Synced Live Värdetabell -->
+          <div class="lg:col-span-6 flex flex-col justify-between gap-3">
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex-1 flex flex-col justify-between gap-2.5">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Vad är förändringsfaktor (ff)?</h2>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                  Förändringsfaktorn anger hur många procent som återstår eller erhålls efter en förändring, skrivet i <strong>decimalform</strong>.
+                  Multiplicera startvärdet direkt med <strong>ff</strong> för att räkna ut det nya värdet.
+                </p>
+
+                <!-- Live Active Strip -->
+                <div class="mt-2.5 p-2.5 rounded-xl bg-blue-700 text-white flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                  <span>Start: ${numSpan('1 000 kr')}</span>
+                  <span>Ändring: ${
+                    p >= 0
+                      ? numSpan(`+${p} % (+${formatSwedishNumber(liveChangeKr, 0)} kr)`)
+                      : numSpan(`−${Math.abs(p)} % (−${formatSwedishNumber(Math.abs(liveChangeKr), 0)} kr)`)
+                  }</span>
+                  <span>Nytt: <strong>${numSpan(`${formatSwedishNumber(liveNewVal, 0)} kr`)}</strong></span>
+                  <span>ff: <strong>${numSpan(formatSwedishNumber(liveFF, 2))}</strong></span>
+                </div>
+
+                <!-- Värdetabell -->
+                <div class="mt-2.5 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-100 dark:bg-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        <th class="py-1.5 px-3">Startvärde</th>
+                        <th class="py-1.5 px-3">Förändring</th>
+                        <th class="py-1.5 px-3">Nytt värde</th>
+                        <th class="py-1.5 px-3 text-right">Förändringsfaktor</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${rowsHtml}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-500 dark:text-slate-400">Klicka på en rad i tabellen för att jämföra.</span>
+                <button
+                  type="button"
+                  data-action="goto-tab"
+                  data-tab="fas1"
+                  class="px-4 py-2 rounded-xl text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer shrink-0"
+                >
+                  Starta 1. FF guidad →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. TAB 2: 1. FF GUIDAD (6 TASKS, 3 STEPS: 1±p -> p IN DECIMAL -> ff)
+    // =========================================================================
+
+    function selectFas1Index(idx) {
+      state.fas1Index = idx;
+      const q = FAS1_QUESTIONS[idx];
+      const done = state.fas1Completed[idx];
+      state.fas1Step1 = done ? (q.type === 'increase' ? 'plus' : 'minus') : null;
+      state.fas1Step2Done = done;
+      state.fas1PDecInput = done ? formatSwedishNumber(q.pDec, 4) : '';
+      state.fas1FFInput = done ? formatSwedishNumber(q.ff, 4) : '';
+      state.fas1Feedback = null;
+      renderActiveView();
+    }
+
+    function handleFas1Step1(choice) {
+      const q = FAS1_QUESTIONS[state.fas1Index];
+      const expected = q.type === 'increase' ? 'plus' : 'minus';
+      if (choice === expected) {
+        state.fas1Step1 = choice;
+        state.fas1Feedback = null;
+      } else {
+        state.fas1Feedback = {
+          type: 'error',
+          msgHtml:
+            expected === 'plus'
+              ? `Uppgiften gäller en ökning. Då lägger vi till procentandelen till ${numSpan('100 %')} (${numSpan('1')}). Välj ${numSpan('1 + p')}.`
+              : `Uppgiften gäller en minskning. Då drar vi bort procentandelen från ${numSpan('100 %')} (${numSpan('1')}). Välj ${numSpan('1 − p')}.`,
+        };
+      }
+      renderActiveView();
+    }
+
+    function checkFas1Step2() {
+      const q = FAS1_QUESTIONS[state.fas1Index];
+      const el = document.getElementById('fas1PDecInputEl');
+      const raw = el ? el.value : state.fas1PDecInput;
+      state.fas1PDecInput = raw;
+
+      const val = parseSwedishNumber(raw);
+      if (Number.isNaN(val)) {
+        state.fas1Feedback = {
+          type: 'error',
+          msgHtml: `Skriv procentsatsen i decimalform (dela ${numSpan(formatSwedishNumber(q.percent, 2))} med ${numSpan('100')}).`,
+        };
+        renderActiveView();
+        return;
+      }
+
+      if (approxEqual(val, q.pDec, 1e-5)) {
+        state.fas1Step2Done = true;
+        state.fas1Feedback = {
+          type: 'success',
+          msgHtml: `Rätt! ${numSpan(`${formatSwedishNumber(q.percent, 2)} %`)} i decimalform är ${numSpan(formatSwedishNumber(q.pDec, 4))}.`,
+        };
+        renderActiveView();
+        return;
+      }
+
+      if (approxEqual(val, q.percent, 1e-4)) {
+        state.fas1Feedback = {
+          type: 'error',
+          msgHtml: `${numSpan(formatSwedishNumber(q.percent, 2))} är procentsatsen. Dela med ${numSpan('100')} för att skriva den i decimalform.`,
+        };
+      } else if (approxEqual(val, q.percent / 10, 1e-4)) {
+        state.fas1Feedback = {
+          type: 'error',
+          msgHtml: `Du delade med ${numSpan('10')} istället för ${numSpan('100')}. Flytta decimaltecknet två steg åt vänster från ${numSpan(`${formatSwedishNumber(q.percent, 2)} %`)}.`,
+        };
+      } else if (approxEqual(val, q.ff, 1e-4)) {
+        state.fas1Feedback = {
+          type: 'error',
+          msgHtml: `${numSpan(formatSwedishNumber(q.ff, 4))} är hela förändringsfaktorn. I Steg 2 ska du bara skriva ${numSpan('p')} i decimalform (${numSpan(formatSwedishNumber(q.pDec, 4))}).`,
+        };
+      } else {
+        state.fas1Feedback = {
+          type: 'error',
+          msgHtml: `Inte riktigt. ${numSpan(`${formatSwedishNumber(q.percent, 2)} %`)} betyder ${numSpan(`${formatSwedishNumber(q.percent, 2)} / 100`)}.`,
+        };
+      }
+      renderActiveView();
+    }
+
+    function checkFas1Step3() {
+      const q = FAS1_QUESTIONS[state.fas1Index];
+      const el = document.getElementById('fas1FFInputEl');
+      const raw = el ? el.value : state.fas1FFInput;
+      state.fas1FFInput = raw;
+
+      const val = parseSwedishNumber(raw);
+      if (Number.isNaN(val)) {
+        state.fas1Feedback = {
+          type: 'error',
+          msgHtml: 'Skriv förändringsfaktorn som ett decimaltal i rutan.',
+        };
+        renderActiveView();
+        return;
+      }
+
+      if (approxEqual(val, q.ff, 1e-5)) {
+        state.fas1Completed[state.fas1Index] = true;
+        state.fas1Feedback = {
+          type: 'success',
+          msgHtml: `Rätt! ${q.labelHtml} ger ${numSpan(`ff = ${formatSwedishNumber(q.ff, 4)}`)}.`,
+        };
+        updateHeaderTabs();
+        renderActiveView();
+      } else {
+        state.fas1Feedback = {
+          type: 'error',
+          msgHtml: diagnoseFFErrorHTML(val, q.percent, q.type === 'increase', q.ff),
+        };
+        renderActiveView();
+      }
+    }
+
+    function nextFas1Question() {
+      if (state.fas1Index < FAS1_QUESTIONS.length - 1) {
+        selectFas1Index(state.fas1Index + 1);
+      } else if (isPhaseUnlocked('fas2')) {
+        switchTab('fas2');
+      }
+    }
+
+    function renderFas1View() {
+      const q = FAS1_QUESTIONS[state.fas1Index];
+      const signedP = q.type === 'increase' ? q.percent : -q.percent;
+      const isDone = state.fas1Completed[state.fas1Index];
+      const allDone = state.fas1Completed.every(Boolean);
+
+      const expectedOp = q.type === 'increase' ? 'plus' : 'minus';
+      const step1Done = state.fas1Step1 === expectedOp || isDone;
+      const step2Done = (step1Done && state.fas1Step2Done) || isDone;
+
+      const pillsHtml = FAS1_QUESTIONS.map((item, idx) => {
+        const active = idx === state.fas1Index;
+        const done = state.fas1Completed[idx];
+        return `
+          <button
+            type="button"
+            data-action="fas1-select"
+            data-idx="${idx}"
+            class="w-7 h-7 rounded-lg text-xs font-mono font-bold transition cursor-pointer ${
+              active
+                ? 'bg-blue-700 text-white ring-2 ring-blue-500/30'
+                : done
+                ? 'bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-200'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+            }"
+          >
+            ${done ? '✓' : idx + 1}
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch animate-pop">
+          <!-- LEFT COLUMN: Live High-Contrast 100 %-ankaret Bar -->
+          <div class="lg:col-span-6 flex flex-col justify-between gap-3">
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">Fas 1 · FF guidad</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">Uppgift ${numSpan(`${state.fas1Index + 1} av ${FAS1_QUESTIONS.length}`)}</span>
+              </div>
+              <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1.5">${q.labelHtml}</h2>
+            </div>
+
+            ${renderAnchorBarHTML(signedP, {
+              step1Done,
+              step2Done,
+              step3Done: isDone,
+              subtitle: 'Följ de tre stegen till höger',
+            })}
+          </div>
+
+          <!-- RIGHT COLUMN: 3-Step Guided Builder (1±p -> p in decimal -> ff) -->
+          <div class="lg:col-span-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Välj uppgift</span>
+              <div class="flex items-center gap-1.5">
+                ${pillsHtml}
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <!-- STEG 1: Choose 1 + p or 1 − p -->
+              <div class="p-2.5 rounded-xl border ${
+                step1Done
+                  ? 'border-green-300 bg-green-50/40 dark:border-green-800 dark:bg-green-950/30'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40'
+              }">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Steg 1 · Välj uttryck</span>
+                  ${step1Done ? '<span class="text-xs font-bold text-green-700 dark:text-green-300">✓</span>' : ''}
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 font-mono">
+                  <button
+                    type="button"
+                    data-action="fas1-step1"
+                    data-val="plus"
+                    class="py-2 px-4 rounded-xl text-sm font-bold transition cursor-pointer border ${
+                      state.fas1Step1 === 'plus'
+                        ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                        : 'bg-white hover:bg-slate-100 text-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700'
+                    }"
+                  >
+                    ${numSpan('1 + p')}
+                  </button>
+                  <button
+                    type="button"
+                    data-action="fas1-step1"
+                    data-val="minus"
+                    class="py-2 px-4 rounded-xl text-sm font-bold transition cursor-pointer border ${
+                      state.fas1Step1 === 'minus'
+                        ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                        : 'bg-white hover:bg-slate-100 text-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700'
+                    }"
+                  >
+                    ${numSpan('1 − p')}
+                  </button>
+                </div>
+              </div>
+
+              <!-- STEG 2: Percentage p in decimal form -->
+              <div class="p-2.5 rounded-xl border transition ${
+                !step1Done
+                  ? 'opacity-45 pointer-events-none border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900'
+                  : step2Done
+                  ? 'border-green-300 bg-green-50/40 dark:border-green-800 dark:bg-green-950/30'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40'
+              }">
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="fas1PDecInputEl" class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    Steg 2 · Procentsatsen i decimalform (${numSpan('p')})
+                  </label>
+                  ${step2Done ? '<span class="text-xs font-bold text-green-700 dark:text-green-300">✓</span>' : ''}
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <span class="font-mono text-sm font-bold text-slate-700 dark:text-slate-200">${numSpan('p =')}</span>
+                  <input
+                    id="fas1PDecInputEl"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    spellcheck="false"
+                    value="${escapeHtml(state.fas1PDecInput)}"
+                    data-state-key="fas1PDecInput"
+                    data-enter-action="fas1-check-step2"
+                    class="w-36 px-3.5 py-1.5 rounded-xl font-mono text-base font-bold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+                  />
+                  <button
+                    type="button"
+                    data-action="fas1-check-step2"
+                    class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer"
+                  >
+                    Kontrollera
+                  </button>
+                </div>
+              </div>
+
+              <!-- STEG 3: Actual ff -->
+              <div class="p-2.5 rounded-xl border transition ${
+                !step2Done
+                  ? 'opacity-45 pointer-events-none border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900'
+                  : isDone
+                  ? 'border-green-300 bg-green-50/40 dark:border-green-800 dark:bg-green-950/30'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40'
+              }">
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="fas1FFInputEl" class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    Steg 3 · Förändringsfaktor (${numSpan('ff')})
+                  </label>
+                  ${isDone ? '<span class="text-xs font-bold text-green-700 dark:text-green-300">✓</span>' : ''}
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <span class="font-mono text-sm font-bold text-slate-700 dark:text-slate-200">${numSpan('ff =')}</span>
+                  <input
+                    id="fas1FFInputEl"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    spellcheck="false"
+                    value="${escapeHtml(state.fas1FFInput)}"
+                    data-state-key="fas1FFInput"
+                    data-enter-action="fas1-check-step3"
+                    class="w-36 px-3.5 py-1.5 rounded-xl font-mono text-base font-bold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+                  />
+                  <button
+                    type="button"
+                    data-action="fas1-check-step3"
+                    class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer"
+                  >
+                    Kontrollera
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Feedback & Next Button -->
+            <div class="min-h-[44px] flex items-center justify-between gap-2.5">
+              ${
+                state.fas1Feedback
+                  ? `
+                    <div class="flex-1 p-2 rounded-xl text-xs font-medium animate-pop ${
+                      state.fas1Feedback.type === 'success'
+                        ? 'bg-green-100/90 text-green-900 dark:bg-green-950/80 dark:text-green-200 border border-green-300 dark:border-green-800'
+                        : 'bg-red-100/90 text-red-900 dark:bg-red-950/80 dark:text-red-200 border border-red-300 dark:border-red-800'
+                    }">
+                      ${state.fas1Feedback.msgHtml}
+                    </div>
+                  `
+                  : '<span class="text-xs text-slate-400">Slutför Steg 1, 2 och 3.</span>'
+              }
+
+              ${
+                isDone
+                  ? `
+                    <button
+                      type="button"
+                      data-action="fas1-next"
+                      class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 transition cursor-pointer shrink-0"
+                    >
+                      ${state.fas1Index < FAS1_QUESTIONS.length - 1 ? 'Nästa uppgift →' : allDone ? 'Till 2. FF direkt →' : 'Nästa →'}
+                    </button>
+                  `
+                  : ''
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. TAB 3: 2. FF DIREKT (5 POINTS TO CLEAR, -1 PENALTY, VISUAL ON ERROR)
+    // =========================================================================
+
+    function diagnoseFFErrorHTML(enteredVal, percent, isIncrease, expectedFF) {
+      const pDecimal = percent / 100;
+      const oppositeFF = isIncrease ? 1 - pDecimal : 1 + pDecimal;
+      const shiftedTen = isIncrease ? 1 + percent / 10 : 1 - percent / 10;
+
+      if (approxEqual(enteredVal, pDecimal, 1e-4)) {
+        return `Du glömde ettan (${numSpan('100 %')}). Du skrev bara procentandelen (${numSpan(formatSwedishNumber(pDecimal, 4))}). Räkna ${numSpan(
+          isIncrease ? `1 + ${formatSwedishNumber(pDecimal, 4)}` : `1 − ${formatSwedishNumber(pDecimal, 4)}`
+        )}.`;
+      }
+
+      if (approxEqual(enteredVal, oppositeFF, 1e-4)) {
+        return isIncrease
+          ? `Fel håll! Vid en ökning ska ${numSpan('ff')} vara större än ${numSpan('1')} (${numSpan(`1 + ${formatSwedishNumber(pDecimal, 4)}`)}), inte mindre än ${numSpan('1')}.`
+          : `Fel håll! Vid en minskning ska ${numSpan('ff')} vara mindre än ${numSpan('1')} (${numSpan(`1 − ${formatSwedishNumber(pDecimal, 4)}`)}), inte större än ${numSpan('1')}.`;
+      }
+
+      if (approxEqual(enteredVal, shiftedTen, 1e-4)) {
+        return `Se upp med tiondelar och hundradelar! ${numSpan(`${formatSwedishNumber(percent, 2)} %`)} motsvarar ${numSpan(
+          formatSwedishNumber(pDecimal, 4)
+        )} (inte ${numSpan(formatSwedishNumber(percent / 10, 4))}).`;
+      }
+
+      if (approxEqual(enteredVal, expectedFF * 100, 1e-2) || approxEqual(enteredVal, percent, 1e-2)) {
+        return `Du skrev svaret i procentform (${numSpan(`${formatSwedishNumber(enteredVal, 2)} %`)}). Förändringsfaktorn ska skrivas i decimalform – dela med ${numSpan('100')}.`;
+      }
+
+      return isIncrease
+        ? `Inte riktigt. Vid en ökning med ${numSpan(`${formatSwedishNumber(percent, 2)} %`)} får du ${numSpan(
+            `1 + ${formatSwedishNumber(pDecimal, 4)}`
+          )}.`
+        : `Inte riktigt. Vid en minskning med ${numSpan(`${formatSwedishNumber(percent, 2)} %`)} återstår ${numSpan(
+            `1 − ${formatSwedishNumber(pDecimal, 4)}`
+          )}.`;
+    }
+
+    function getCurrentFas2Question() {
+      return FAS2_POOL[state.fas2PoolCursor % FAS2_POOL.length];
+    }
+
+    function checkFas2Answer() {
+      const q = getCurrentFas2Question();
+      const el = document.getElementById('fas2InputEl');
+      const raw = el ? el.value : state.fas2Input;
+      state.fas2Input = raw;
+
+      const val = parseSwedishNumber(raw);
+      if (Number.isNaN(val)) {
+        state.fas2Feedback = {
+          type: 'error',
+          msgHtml: 'Skriv förändringsfaktorn som ett decimaltal i rutan.',
+        };
+        renderActiveView();
+        return;
+      }
+
+      if (approxEqual(val, q.ff, 1e-4)) {
+        state.fas2Score = Math.min(5, state.fas2Score + 1);
+        state.fas2PoolCursor += 1;
+        state.fas2Input = '';
+        state.fas2ShowVisual = false;
+        state.fas2Feedback = {
+          type: 'success',
+          msgHtml:
+            state.fas2Score >= 5
+              ? `Rätt! Du har samlat ${numSpan('5/5')} poäng och låst upp <strong>3. En förändring</strong>.`
+              : `Rätt! (${numSpan('+1 p')}) ${q.type === 'increase' ? 'Ökning' : 'Minskning'} med ${numSpan(
+                  `${formatSwedishNumber(q.percent, 2)} %`
+                )} ger ${numSpan(`ff = ${formatSwedishNumber(q.ff, 4)}`)}.`,
+        };
+        updateHeaderTabs();
+        renderActiveView();
+      } else {
+        state.fas2Score = Math.max(0, state.fas2Score - 1);
+        state.fas2ShowVisual = true;
+        state.fas2Feedback = {
+          type: 'error',
+          msgHtml: `<strong>${numSpan('−1 poäng')}:</strong> ${diagnoseFFErrorHTML(val, q.percent, q.type === 'increase', q.ff)}`,
+        };
+        updateHeaderTabs();
+        renderActiveView();
+      }
+    }
+
+    function renderFas2View() {
+      const q = getCurrentFas2Question();
+      const signedP = q.type === 'increase' ? q.percent : -q.percent;
+      const cleared = state.fas2Score >= 5;
+      const labelHtml = `${q.type === 'increase' ? 'Ökning' : 'Minskning'} med ${numSpan(`${formatSwedishNumber(q.percent, 2)} %`)}`;
+
+      const leftColHtml = state.fas2ShowVisual
+        ? `<div class="animate-pop">${renderAnchorBarHTML(signedP, { subtitle: 'Visuellt stöd efter felsvar' })}</div>`
+        : renderNeutralStatusCardHTML({
+            phaseBadge: 'Fas 2 · FF direkt',
+            title: 'Självständig träning',
+            subtitle: `Skriv förändringsfaktorn direkt utan visuellt stöd. Rätt svar ger ${numSpan('+1 poäng')}, fel svar ger ${numSpan('−1 poäng')}.`,
+            doneCount: state.fas2Score,
+            totalCount: 5,
+            penaltyBadge: true,
+          });
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch animate-pop">
+          <!-- LEFT COLUMN: Neutral Status Card -> Visual Bar on Mistake -->
+          <div class="lg:col-span-6 flex flex-col justify-center">
+            ${leftColHtml}
+          </div>
+
+          <!-- RIGHT COLUMN: Direct FF Question & Blank Input Box -->
+          <div class="lg:col-span-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">Poäng: ${numSpan(`${state.fas2Score} / 5`)}</span>
+              <span class="text-xs font-mono font-semibold text-rose-700 dark:text-rose-300">${numSpan('Fel svar: −1 p')}</span>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ange förändringsfaktorn direkt</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">${labelHtml}</h2>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3">
+                <label for="fas2InputEl" class="text-sm font-mono font-bold text-slate-700 dark:text-slate-200">
+                  ${numSpan('ff =')}
+                </label>
+                <input
+                  id="fas2InputEl"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  value="${escapeHtml(state.fas2Input)}"
+                  data-state-key="fas2Input"
+                  data-enter-action="fas2-check"
+                  class="w-44 px-4 py-2.5 rounded-xl font-mono text-lg font-bold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+                />
+                <button
+                  type="button"
+                  data-action="fas2-check"
+                  class="px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer"
+                >
+                  Kontrollera
+                </button>
+              </div>
+            </div>
+
+            <div class="min-h-[52px] flex items-center justify-between gap-2.5">
+              ${
+                state.fas2Feedback
+                  ? `
+                    <div class="flex-1 p-3 rounded-xl text-xs sm:text-sm font-medium animate-pop ${
+                      state.fas2Feedback.type === 'success'
+                        ? 'bg-green-100/90 text-green-900 dark:bg-green-950/80 dark:text-green-200 border border-green-300 dark:border-green-800'
+                        : 'bg-red-100/90 text-red-900 dark:bg-red-950/80 dark:text-red-200 border border-red-300 dark:border-red-800'
+                    }">
+                      ${state.fas2Feedback.msgHtml}
+                    </div>
+                  `
+                  : '<span class="text-xs text-slate-400">Skriv förändringsfaktorn i rutan och tryck Kontrollera.</span>'
+              }
+
+              ${
+                cleared
+                  ? `
+                    <button
+                      type="button"
+                      data-action="goto-tab"
+                      data-tab="fas3"
+                      class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 transition cursor-pointer shrink-0"
+                    >
+                      Till 3. En förändring →
+                    </button>
+                  `
+                  : ''
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. TAB 4: 3. EN FÖRÄNDRING (3 GUIDED TASKS: MC -> OPEN -> OPEN + ROUNDING)
+    // =========================================================================
+
+    function selectFas3Index(idx) {
+      state.fas3Index = idx;
+      const q = FAS3_QUESTIONS[idx];
+      const done = state.fas3Completed[idx];
+      state.fas3StepADone = done;
+      state.fas3SelectedOption = done && q.mode === 'mc' ? 'C' : null;
+      state.fas3ExprInput =
+        done && q.mode === 'open' ? `${formatSwedishNumber(q.startValue, 0)} · ${formatSwedishNumber(q.expectedFF, 2)}` : '';
+      state.fas3AnsInput = done ? formatSwedishNumber(q.expectedAnswer, 0) : '';
+      state.fas3FeedbackA = null;
+      state.fas3FeedbackB = null;
+      state.fas3LeftAid = null;
+      renderActiveView();
+    }
+
+    function handleFas3MC(optionKey) {
+      const q = FAS3_QUESTIONS[state.fas3Index];
+      const opt = q.options.find((o) => o.key === optionKey);
+      if (!opt) return;
+      state.fas3SelectedOption = optionKey;
+      if (opt.correct) {
+        state.fas3StepADone = true;
+        state.fas3FeedbackA = { type: 'success', msgHtml: opt.feedbackHtml };
+      } else {
+        state.fas3LeftAid = 'anchor';
+        state.fas3FeedbackA = { type: 'error', msgHtml: opt.feedbackHtml };
+      }
+      renderActiveView();
+    }
+
+    function checkFas3OpenExpr() {
+      const q = FAS3_QUESTIONS[state.fas3Index];
+      const el = document.getElementById('fas3ExprInputEl');
+      const raw = el ? el.value : state.fas3ExprInput;
+      state.fas3ExprInput = raw;
+
+      const parsed = evaluateExpression(raw);
+      if (!parsed.valid || !/[+\-*/^]/.test(parsed.normalized)) {
+        state.fas3LeftAid = 'anchor';
+        state.fas3FeedbackA = {
+          type: 'error',
+          msgHtml: 'Skriv ett uttryck där startvärdet multipliceras med förändringsfaktorn.',
+        };
+        renderActiveView();
+        return;
+      }
+
+      if (approxEqual(parsed.value, q.exactAnswer, 0.05)) {
+        state.fas3StepADone = true;
+        state.fas3FeedbackA = {
+          type: 'success',
+          msgHtml: 'Rätt uttryck! Beräkna nu det slutliga värdet i Steg B.',
+        };
+      } else {
+        state.fas3LeftAid = 'anchor';
+        const pDec = Math.abs(q.visualPercent) / 100;
+        const onlyChange = q.startValue * pDec;
+        const wrongDir = q.startValue * (q.visualPercent > 0 ? 1 - pDec : 1 + pDec);
+
+        if (approxEqual(parsed.value, onlyChange, 0.5)) {
+          state.fas3FeedbackA = {
+            type: 'error',
+            msgHtml: `Ditt uttryck räknar bara ut förändringen (${numSpan(formatSwedishNumber(pDec, 2))}), inte det nya värdet. Multiplicera med ${numSpan(
+              `ff = ${formatSwedishNumber(q.expectedFF, 2)}`
+            )}.`,
+          };
+        } else if (approxEqual(parsed.value, wrongDir, 0.5)) {
+          state.fas3FeedbackA = {
+            type: 'error',
+            msgHtml: `Fel riktning på förändringsfaktorn. Vid ${q.visualPercent > 0 ? 'ökning' : 'minskning'} med ${numSpan(
+              `${Math.abs(q.visualPercent)} %`
+            )} är ${numSpan(`ff = ${formatSwedishNumber(q.expectedFF, 2)}`)}.`,
+          };
+        } else {
+          state.fas3FeedbackA = {
+            type: 'error',
+            msgHtml: `Kontrollera uttrycket: multiplicera startvärdet (${numSpan(formatSwedishNumber(q.startValue, 0))}) med ${numSpan(
+              `ff = ${formatSwedishNumber(q.expectedFF, 2)}`
+            )}.`,
+          };
+        }
+      }
+      renderActiveView();
+    }
+
+    function checkFas3FinalAnswer() {
+      const q = FAS3_QUESTIONS[state.fas3Index];
+      const el = document.getElementById('fas3AnsInputEl');
+      const raw = el ? el.value : state.fas3AnsInput;
+      state.fas3AnsInput = raw;
+
+      const val = parseSwedishNumber(raw);
+      if (Number.isNaN(val)) {
+        state.fas3FeedbackB = { type: 'error', msgHtml: 'Skriv ett tal som svar i rutan.' };
+        renderActiveView();
+        return;
+      }
+
+      if (approxEqual(val, q.expectedAnswer, 1e-3)) {
+        state.fas3Completed[state.fas3Index] = true;
+        state.fas3FeedbackB = {
+          type: 'success',
+          msgHtml: `Rätt! Svaret är ${numSpan(`${formatSwedishNumber(q.expectedAnswer, 0)} ${q.unit}`)}.`,
+        };
+        updateHeaderTabs();
+        renderActiveView();
+        return;
+      }
+
+      if (q.rounding && (approxEqual(val, q.exactAnswer, 0.05) || Math.abs(val - q.expectedAnswer) <= 25)) {
+        state.fas3LeftAid = 'position';
+        const isUnrounded = approxEqual(val, q.exactAnswer, 0.05);
+        state.fas3FeedbackB = {
+          type: 'error',
+          msgHtml: isUnrounded
+            ? `Rätt beräknat (${numSpan(q.rounding.exactFormatted)}), men avrunda till ${q.rounding.placeName}. Se positionssystemet till vänster.`
+            : `Nästan rätt! Utgå från det exakta värdet ${numSpan(q.rounding.exactFormatted)} och avrunda till ${q.rounding.placeName}.`,
+        };
+        renderActiveView();
+        return;
+      }
+
+      if (q.id === 1 && approxEqual(val, 120, 0.5)) {
+        state.fas3FeedbackB = {
+          type: 'error',
+          msgHtml: `${numSpan('120 kr')} är rabatten. Beräkna ${numSpan('800 · 0,85')} för att få det nya priset.`,
+        };
+      } else {
+        state.fas3FeedbackB = {
+          type: 'error',
+          msgHtml: 'Inte riktigt. Beräkna uttrycket från Steg A med hjälp av Räknaren.',
+        };
+      }
+      renderActiveView();
+    }
+
+    function nextFas3Question() {
+      if (state.fas3Index < FAS3_QUESTIONS.length - 1) {
+        selectFas3Index(state.fas3Index + 1);
+      } else if (isPhaseUnlocked('fas4')) {
+        switchTab('fas4');
+      }
+    }
+
+    function renderFas3View() {
+      const q = FAS3_QUESTIONS[state.fas3Index];
+      const isDone = state.fas3Completed[state.fas3Index];
+      const allDone = state.fas3Completed.every(Boolean);
+
+      const pillsHtml = FAS3_QUESTIONS.map((item, idx) => {
+        const active = idx === state.fas3Index;
+        const done = state.fas3Completed[idx];
+        return `
+          <button
+            type="button"
+            data-action="fas3-select"
+            data-idx="${idx}"
+            class="w-7 h-7 rounded-lg text-xs font-mono font-bold transition cursor-pointer ${
+              active
+                ? 'bg-blue-700 text-white ring-2 ring-blue-500/30'
+                : done
+                ? 'bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-200'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+            }"
+          >
+            ${done ? '✓' : idx + 1}
+          </button>
+        `;
+      }).join('');
+
+      let leftColHtml = '';
+      if (state.fas3LeftAid === 'position' && q.rounding) {
+        leftColHtml = renderPositionssystemCardHTML(q.rounding);
+      } else if (state.fas3LeftAid === 'anchor') {
+        leftColHtml = `<div class="animate-pop">${renderAnchorBarHTML(q.visualPercent, { subtitle: 'Visuellt stöd efter felsvar' })}</div>`;
+      } else {
+        leftColHtml = renderNeutralStatusCardHTML({
+          phaseBadge: 'Fas 3 · En förändring',
+          title: `Uppgift ${numSpan(`${state.fas3Index + 1} av ${FAS3_QUESTIONS.length}`)}`,
+          subtitle: 'Ställ först upp rätt uttryck i Steg A och beräkna sedan det nya värdet i Steg B.',
+          doneCount: state.fas3Completed.filter(Boolean).length,
+          totalCount: FAS3_QUESTIONS.length,
+        });
+      }
+
+      const stepAHtml =
+        q.mode === 'mc'
+          ? `
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">${q.stepALabelHtml}</div>
+              <div class="grid grid-cols-2 gap-2 font-mono">
+                ${q.options
+                  .map((opt) => {
+                    const selected = state.fas3SelectedOption === opt.key;
+                    let btnStyle =
+                      'bg-slate-50 hover:bg-slate-100 text-slate-800 dark:bg-slate-800/70 dark:hover:bg-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700';
+                    if (selected && opt.correct) {
+                      btnStyle =
+                        'bg-green-50 text-green-900 dark:bg-green-950/70 dark:text-green-200 border-green-500 ring-2 ring-green-500/30';
+                    } else if (selected && !opt.correct) {
+                      btnStyle =
+                        'bg-red-50 text-red-900 dark:bg-red-950/70 dark:text-red-200 border-red-500 ring-2 ring-red-500/30';
+                    }
+                    return `
+                      <button
+                        type="button"
+                        data-action="fas3-mc"
+                        data-val="${opt.key}"
+                        class="p-2.5 rounded-xl border text-left text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-2 ${btnStyle}"
+                      >
+                        <span class="w-5 h-5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[11px] shrink-0">${opt.key}</span>
+                        <span>${opt.textHtml}</span>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          `
+          : `
+            <div class="space-y-1.5">
+              <label for="fas3ExprInputEl" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                ${q.stepALabelHtml}
+              </label>
+              <div class="flex flex-wrap items-center gap-2">
+                <input
+                  id="fas3ExprInputEl"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  value="${escapeHtml(state.fas3ExprInput)}"
+                  data-state-key="fas3ExprInput"
+                  data-enter-action="fas3-check-expr"
+                  class="w-48 px-3.5 py-2 rounded-xl font-mono text-base font-bold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+                />
+                ${renderQuickSymbolsHTML('fas3ExprInputEl')}
+                <button
+                  type="button"
+                  data-action="fas3-check-expr"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer"
+                >
+                  Kontrollera uttryck
+                </button>
+              </div>
+            </div>
+          `;
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch animate-pop">
+          <!-- LEFT COLUMN: Neutral -> Visual Bar or Positionssystemet on Mistake -->
+          <div class="lg:col-span-6 flex flex-col justify-center">
+            ${leftColHtml}
+          </div>
+
+          <!-- RIGHT COLUMN: Problem Statement & Gated Inputs -->
+          <div class="lg:col-span-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">Uppgift ${numSpan(`${state.fas3Index + 1} av ${FAS3_QUESTIONS.length}`)}</span>
+              <div class="flex items-center gap-1.5">
+                ${pillsHtml}
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80">
+              <p class="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">${q.promptHtml}</p>
+            </div>
+
+            ${stepAHtml}
+
+            ${
+              state.fas3FeedbackA
+                ? `
+                  <div class="p-2 rounded-xl text-xs font-medium animate-pop ${
+                    state.fas3FeedbackA.type === 'success'
+                      ? 'bg-green-100/90 text-green-900 dark:bg-green-950/80 dark:text-green-200 border border-green-300 dark:border-green-800'
+                      : 'bg-red-100/90 text-red-900 dark:bg-red-950/80 dark:text-red-200 border border-red-300 dark:border-red-800'
+                  }">
+                    ${state.fas3FeedbackA.msgHtml}
+                  </div>
+                `
+                : ''
+            }
+
+            <!-- Steg B -->
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 transition ${
+              state.fas3StepADone || isDone ? '' : 'opacity-45 pointer-events-none'
+            }">
+              <label for="fas3AnsInputEl" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 mb-1.5">
+                ${q.stepBLabelHtml}
+              </label>
+              <div class="flex flex-wrap items-center gap-2">
+                <input
+                  id="fas3AnsInputEl"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  value="${escapeHtml(state.fas3AnsInput)}"
+                  data-state-key="fas3AnsInput"
+                  data-enter-action="fas3-check-ans"
+                  class="w-40 px-3.5 py-2 rounded-xl font-mono text-base font-bold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+                />
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${q.unit}</span>
+                <button
+                  type="button"
+                  data-action="fas3-check-ans"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer"
+                >
+                  Kontrollera svar
+                </button>
+              </div>
+            </div>
+
+            <div class="min-h-[42px] flex items-center justify-between gap-2">
+              ${
+                state.fas3FeedbackB
+                  ? `
+                    <div class="flex-1 p-2 rounded-xl text-xs font-medium animate-pop ${
+                      state.fas3FeedbackB.type === 'success'
+                        ? 'bg-green-100/90 text-green-900 dark:bg-green-950/80 dark:text-green-200 border border-green-300 dark:border-green-800'
+                        : 'bg-red-100/90 text-red-900 dark:bg-red-950/80 dark:text-red-200 border border-red-300 dark:border-red-800'
+                    }">
+                      ${state.fas3FeedbackB.msgHtml}
+                    </div>
+                  `
+                  : '<span class="text-xs text-slate-400">Slutför Steg A och Steg B.</span>'
+              }
+
+              ${
+                isDone
+                  ? `
+                    <button
+                      type="button"
+                      data-action="fas3-next"
+                      class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 transition cursor-pointer shrink-0"
+                    >
+                      ${state.fas3Index < FAS3_QUESTIONS.length - 1 ? 'Nästa uppgift →' : allDone ? 'Till 4. Två förändringar →' : 'Nästa →'}
+                    </button>
+                  `
+                  : ''
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 12. TAB 5: 4. TVÅ FÖRÄNDRINGAR (3 DYNAMIC TASKS, MIXED INC/DEC + ROUNDING)
+    // =========================================================================
+
+    function selectFas4Index(idx) {
+      state.fas4Index = idx;
+      const q = state.fas4Tasks[idx];
+      const done = state.fas4Completed[idx];
+      state.fas4StepADone = done;
+      state.fas4StepBDone = done;
+      state.fas4SelectedOption = done && q.mode === 'mc' ? 'B' : null;
+      state.fas4ExprInput =
+        done && q.mode === 'open'
+          ? `${formatSwedishNumber(q.startValue, 0)} · ${formatSwedishNumber(q.expectedFF1, 3)} · ${formatSwedishNumber(q.expectedFF2, 3)}`
+          : '';
+      state.fas4FF1Input = done && q.mode === 'guided_ff' ? formatSwedishNumber(q.expectedFF1, 3) : '';
+      state.fas4FF2Input = done && q.mode === 'guided_ff' ? formatSwedishNumber(q.expectedFF2, 3) : '';
+      state.fas4AnsInput = done ? formatSwedishNumber(q.expectedAnswer, 0) : '';
+      state.fas4FeedbackA = null;
+      state.fas4FeedbackB = null;
+      state.fas4FeedbackC = null;
+      state.fas4LeftAid = null;
+      renderActiveView();
+    }
+
+    function regenerateFas4() {
+      state.fas4Tasks = generateFas4Tasks();
+      state.fas4Completed = [false, false, false];
+      updateHeaderTabs();
+      selectFas4Index(0);
+    }
+
+    function handleFas4MC(optionKey) {
+      const q = state.fas4Tasks[state.fas4Index];
+      const opt = q.options.find((o) => o.key === optionKey);
+      if (!opt) return;
+      state.fas4SelectedOption = optionKey;
+      if (opt.correct) {
+        state.fas4StepADone = true;
+        state.fas4FeedbackA = { type: 'success', msgHtml: opt.feedbackHtml };
+      } else {
+        state.fas4LeftAid = 'anchor';
+        state.fas4FeedbackA = { type: 'error', msgHtml: opt.feedbackHtml };
+      }
+      renderActiveView();
+    }
+
+    function checkFas4GuidedFF1() {
+      const q = state.fas4Tasks[state.fas4Index];
+      const el = document.getElementById('fas4FF1InputEl');
+      const raw = el ? el.value : state.fas4FF1Input;
+      state.fas4FF1Input = raw;
+      const val = parseSwedishNumber(raw);
+
+      if (approxEqual(val, q.expectedFF1, 1e-4)) {
+        state.fas4StepADone = true;
+        state.fas4FeedbackA = {
+          type: 'success',
+          msgHtml: `Rätt! År ${numSpan('1')} var ${numSpan(`ff₁ = ${formatSwedishNumber(q.expectedFF1, 3)}`)}.`,
+        };
+      } else {
+        state.fas4LeftAid = 'anchor';
+        state.fas4FeedbackA = {
+          type: 'error',
+          msgHtml: diagnoseFFErrorHTML(val, q.p1, q.t1Increase, q.expectedFF1),
+        };
+      }
+      renderActiveView();
+    }
+
+    function checkFas4GuidedFF2() {
+      const q = state.fas4Tasks[state.fas4Index];
+      const el = document.getElementById('fas4FF2InputEl');
+      const raw = el ? el.value : state.fas4FF2Input;
+      state.fas4FF2Input = raw;
+      const val = parseSwedishNumber(raw);
+
+      if (approxEqual(val, q.expectedFF2, 1e-4)) {
+        state.fas4StepBDone = true;
+        state.fas4FeedbackB = {
+          type: 'success',
+          msgHtml: `Rätt! År ${numSpan('2')} är ${numSpan(`ff₂ = ${formatSwedishNumber(q.expectedFF2, 3)}`)}. Beräkna nu slutvärdet i Steg c.`,
+        };
+      } else {
+        state.fas4LeftAid = 'anchor';
+        state.fas4FeedbackB = {
+          type: 'error',
+          msgHtml: diagnoseFFErrorHTML(val, q.p2, q.t2Increase, q.expectedFF2),
+        };
+      }
+      renderActiveView();
+    }
+
+    function checkFas4OpenExpr() {
+      const q = state.fas4Tasks[state.fas4Index];
+      const el = document.getElementById('fas4ExprInputEl');
+      const raw = el ? el.value : state.fas4ExprInput;
+      state.fas4ExprInput = raw;
+
+      const parsed = evaluateExpression(raw);
+      if (!parsed.valid || !/[+\-*/^]/.test(parsed.normalized)) {
+        state.fas4LeftAid = 'anchor';
+        state.fas4FeedbackA = {
+          type: 'error',
+          msgHtml: 'Skriv ett samlat uttryck med startvärdet och båda förändringsfaktorerna.',
+        };
+        renderActiveView();
+        return;
+      }
+
+      if (approxEqual(parsed.value, q.exactAnswer, 0.1)) {
+        state.fas4StepADone = true;
+        state.fas4FeedbackA = {
+          type: 'success',
+          msgHtml: 'Rätt samlat uttryck! Beräkna nu svaret i Steg B.',
+        };
+      } else {
+        state.fas4LeftAid = 'anchor';
+        state.fas4FeedbackA = {
+          type: 'error',
+          msgHtml: `Kontrollera uttrycket: multiplicera startvärdet (${numSpan(formatSwedishNumber(q.startValue, 0))}) med ${numSpan(
+            formatSwedishNumber(q.expectedFF1, 3)
+          )} och ${numSpan(formatSwedishNumber(q.expectedFF2, 3))}.`,
+        };
+      }
+      renderActiveView();
+    }
+
+    function checkFas4FinalAnswer() {
+      const q = state.fas4Tasks[state.fas4Index];
+      const el = document.getElementById('fas4AnsInputEl');
+      const raw = el ? el.value : state.fas4AnsInput;
+      state.fas4AnsInput = raw;
+
+      const val = parseSwedishNumber(raw);
+      if (Number.isNaN(val)) {
+        state.fas4FeedbackC = { type: 'error', msgHtml: 'Skriv ett tal som svar i rutan.' };
+        renderActiveView();
+        return;
+      }
+
+      if (approxEqual(val, q.expectedAnswer, 1e-3)) {
+        state.fas4Completed[state.fas4Index] = true;
+        state.fas4FeedbackC = {
+          type: 'success',
+          msgHtml: `Rätt! Svaret är ${numSpan(`${formatSwedishNumber(q.expectedAnswer, 0)} ${q.unit}`)}.`,
+        };
+        updateHeaderTabs();
+        renderActiveView();
+        return;
+      }
+
+      if (q.rounding) {
+        const diffFromExact = Math.abs(val - q.exactAnswer);
+        const diffFromExpected = Math.abs(val - q.expectedAnswer);
+        if (diffFromExact <= 250 || diffFromExpected <= 250) {
+          state.fas4LeftAid = 'position';
+          const isUnrounded = approxEqual(val, q.exactAnswer, 0.05);
+          state.fas4FeedbackC = {
+            type: 'error',
+            msgHtml: isUnrounded
+              ? `Rätt exakt värde (${numSpan(q.rounding.exactFormatted)}), men glöm inte att avrunda till ${q.rounding.placeName}! Se positionssystemet till vänster.`
+              : `Nära det exakta värdet (${numSpan(q.rounding.exactFormatted)}), men avrundningen till ${q.rounding.placeName} blev fel. Se positionssystemet till vänster.`,
+          };
+          renderActiveView();
+          return;
+        }
+      }
+
+      state.fas4FeedbackC = {
+        type: 'error',
+        msgHtml: 'Inte riktigt. Multiplicera startvärdet med båda förändringsfaktorerna i Räknaren.',
+      };
+      renderActiveView();
+    }
+
+    function nextFas4Question() {
+      if (state.fas4Index < state.fas4Tasks.length - 1) {
+        selectFas4Index(state.fas4Index + 1);
+      } else if (isPhaseUnlocked('fas5')) {
+        switchTab('fas5');
+      }
+    }
+
+    function renderFas4View() {
+      const q = state.fas4Tasks[state.fas4Index];
+      const isDone = state.fas4Completed[state.fas4Index];
+      const allDone = state.fas4Completed.every(Boolean);
+
+      const pillsHtml = state.fas4Tasks
+        .map((item, idx) => {
+          const active = idx === state.fas4Index;
+          const done = state.fas4Completed[idx];
+          return `
+            <button
+              type="button"
+              data-action="fas4-select"
+              data-idx="${idx}"
+              class="w-7 h-7 rounded-lg text-xs font-mono font-bold transition cursor-pointer ${
+                active
+                  ? 'bg-blue-700 text-white ring-2 ring-blue-500/30'
+                  : done
+                  ? 'bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-200'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+              }"
+            >
+              ${done ? '✓' : idx + 1}
+            </button>
+          `;
+        })
+        .join('');
+
+      let leftColHtml = '';
+      if (state.fas4LeftAid === 'position' && q.rounding) {
+        leftColHtml = renderPositionssystemCardHTML(q.rounding);
+      } else if (state.fas4LeftAid === 'anchor') {
+        leftColHtml = `<div class="animate-pop">${renderAnchorBarHTML(q.visualPercent, { subtitle: 'Visuellt stöd efter felsvar' })}</div>`;
+      } else {
+        leftColHtml = renderNeutralStatusCardHTML({
+          phaseBadge: 'Fas 4 · Två förändringar',
+          title: `Uppgift ${numSpan(`${state.fas4Index + 1} av ${state.fas4Tasks.length}`)}`,
+          subtitle: 'Här blandas ökningar och minskningar i två steg. Multiplicera startvärdet med båda förändringsfaktorerna.',
+          doneCount: state.fas4Completed.filter(Boolean).length,
+          totalCount: state.fas4Tasks.length,
+        });
+      }
+
+      let interactiveStepsHtml = '';
+
+      if (q.mode === 'mc') {
+        interactiveStepsHtml = `
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">${q.stepALabelHtml}</div>
+            <div class="grid grid-cols-2 gap-2 font-mono">
+              ${q.options
+                .map((opt) => {
+                  const selected = state.fas4SelectedOption === opt.key;
+                  let btnStyle =
+                    'bg-slate-50 hover:bg-slate-100 text-slate-800 dark:bg-slate-800/70 dark:hover:bg-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700';
+                  if (selected && opt.correct) {
+                    btnStyle =
+                      'bg-green-50 text-green-900 dark:bg-green-950/70 dark:text-green-200 border-green-500 ring-2 ring-green-500/30';
+                  } else if (selected && !opt.correct) {
+                    btnStyle =
+                      'bg-red-50 text-red-900 dark:bg-red-950/70 dark:text-red-200 border-red-500 ring-2 ring-red-500/30';
+                  }
+                  return `
+                    <button
+                      type="button"
+                      data-action="fas4-mc"
+                      data-val="${opt.key}"
+                      class="p-2 rounded-xl border text-left text-xs font-bold transition cursor-pointer flex items-center gap-2 ${btnStyle}"
+                    >
+                      <span class="w-5 h-5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[11px] shrink-0">${opt.key}</span>
+                      <span>${opt.textHtml}</span>
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        `;
+      } else if (q.mode === 'guided_ff') {
+        interactiveStepsHtml = `
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">
+              <label for="fas4FF1InputEl" class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 mb-1">
+                ${q.stepALabelHtml}
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="fas4FF1InputEl"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  value="${escapeHtml(state.fas4FF1Input)}"
+                  data-state-key="fas4FF1Input"
+                  data-enter-action="fas4-check-ff1"
+                  class="w-24 px-2.5 py-1.5 rounded-lg font-mono text-sm font-bold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+                />
+                <button
+                  type="button"
+                  data-action="fas4-check-ff1"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white transition cursor-pointer"
+                >
+                  Kolla
+                </button>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 transition ${
+              state.fas4StepADone || isDone ? '' : 'opacity-45 pointer-events-none'
+            }">
+              <label for="fas4FF2InputEl" class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 mb-1">
+                ${q.stepBLabelHtml}
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="fas4FF2InputEl"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  value="${escapeHtml(state.fas4FF2Input)}"
+                  data-state-key="fas4FF2Input"
+                  data-enter-action="fas4-check-ff2"
+                  class="w-24 px-2.5 py-1.5 rounded-lg font-mono text-sm font-bold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+                />
+                <button
+                  type="button"
+                  data-action="fas4-check-ff2"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white transition cursor-pointer"
+                >
+                  Kolla
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        interactiveStepsHtml = `
+          <div class="space-y-1.5">
+            <label for="fas4ExprInputEl" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              ${q.stepALabelHtml}
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <input
+                id="fas4ExprInputEl"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                value="${escapeHtml(state.fas4ExprInput)}"
+                data-state-key="fas4ExprInput"
+                data-enter-action="fas4-check-expr"
+                class="w-52 px-3.5 py-2 rounded-xl font-mono text-base font-bold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+              />
+              ${renderQuickSymbolsHTML('fas4ExprInputEl')}
+              <button
+                type="button"
+                data-action="fas4-check-expr"
+                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer"
+              >
+                Kontrollera uttryck
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      const finalStepUnlocked =
+        q.mode === 'guided_ff' ? (state.fas4StepADone && state.fas4StepBDone) || isDone : state.fas4StepADone || isDone;
+      const finalStepLabelHtml = q.mode === 'guided_ff' ? q.stepCLabelHtml : q.stepBLabelHtml;
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch animate-pop">
+          <!-- LEFT COLUMN: Neutral -> Visual Bar or Positionssystemet on Mistake -->
+          <div class="lg:col-span-6 flex flex-col justify-center">
+            ${leftColHtml}
+          </div>
+
+          <!-- RIGHT COLUMN: Problem Statement & Gated Inputs -->
+          <div class="lg:col-span-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">Uppgift ${numSpan(`${state.fas4Index + 1} av ${state.fas4Tasks.length}`)}</span>
+                <button
+                  type="button"
+                  data-action="fas4-regenerate"
+                  class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 transition cursor-pointer"
+                >
+                  Nya tal
+                </button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${pillsHtml}
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80">
+              <p class="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">${q.promptHtml}</p>
+            </div>
+
+            ${interactiveStepsHtml}
+
+            ${
+              state.fas4FeedbackA
+                ? `
+                  <div class="p-2 rounded-xl text-xs font-medium animate-pop ${
+                    state.fas4FeedbackA.type === 'success'
+                      ? 'bg-green-100/90 text-green-900 dark:bg-green-950/80 dark:text-green-200 border border-green-300 dark:border-green-800'
+                      : 'bg-red-100/90 text-red-900 dark:bg-red-950/80 dark:text-red-200 border border-red-300 dark:border-red-800'
+                  }">
+                    ${state.fas4FeedbackA.msgHtml}
+                  </div>
+                `
+                : ''
+            }
+
+            ${
+              state.fas4FeedbackB
+                ? `
+                  <div class="p-2 rounded-xl text-xs font-medium animate-pop ${
+                    state.fas4FeedbackB.type === 'success'
+                      ? 'bg-green-100/90 text-green-900 dark:bg-green-950/80 dark:text-green-200 border border-green-300 dark:border-green-800'
+                      : 'bg-red-100/90 text-red-900 dark:bg-red-950/80 dark:text-red-200 border border-red-300 dark:border-red-800'
+                  }">
+                    ${state.fas4FeedbackB.msgHtml}
+                  </div>
+                `
+                : ''
+            }
+
+            <!-- Final Answer Step -->
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 transition ${
+              finalStepUnlocked ? '' : 'opacity-45 pointer-events-none'
+            }">
+              <label for="fas4AnsInputEl" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 mb-1.5">
+                ${finalStepLabelHtml}
+              </label>
+              <div class="flex flex-wrap items-center gap-2">
+                <input
+                  id="fas4AnsInputEl"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  value="${escapeHtml(state.fas4AnsInput)}"
+                  data-state-key="fas4AnsInput"
+                  data-enter-action="fas4-check-ans"
+                  class="w-40 px-3.5 py-2 rounded-xl font-mono text-base font-bold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+                />
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${q.unit}</span>
+                <button
+                  type="button"
+                  data-action="fas4-check-ans"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer"
+                >
+                  Kontrollera svar
+                </button>
+              </div>
+            </div>
+
+            <div class="min-h-[42px] flex items-center justify-between gap-2">
+              ${
+                state.fas4FeedbackC
+                  ? `
+                    <div class="flex-1 p-2 rounded-xl text-xs font-medium animate-pop ${
+                      state.fas4FeedbackC.type === 'success'
+                        ? 'bg-green-100/90 text-green-900 dark:bg-green-950/80 dark:text-green-200 border border-green-300 dark:border-green-800'
+                        : 'bg-red-100/90 text-red-900 dark:bg-red-950/80 dark:text-red-200 border border-red-300 dark:border-red-800'
+                    }">
+                      ${state.fas4FeedbackC.msgHtml}
+                    </div>
+                  `
+                  : '<span class="text-xs text-slate-400">Slutför stegen ovan och kontrollera svaret.</span>'
+              }
+
+              ${
+                isDone
+                  ? `
+                    <button
+                      type="button"
+                      data-action="fas4-next"
+                      class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 transition cursor-pointer shrink-0"
+                    >
+                      ${state.fas4Index < state.fas4Tasks.length - 1 ? 'Nästa uppgift →' : allDone ? 'Till 5. Blandad direkt →' : 'Nästa →'}
+                    </button>
+                  `
+                  : ''
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 13. TAB 6: 5. BLANDAD DIREKT (6 POINTS, -1 PENALTY, NO VISUAL HELP, REMEDIATION)
+    // =========================================================================
+
+    function advanceFas5NextProblem(successBannerHtml) {
+      state.fas5Current = generateFas5Question();
+      state.fas5StepADone = false;
+      state.fas5ExprInput = '';
+      state.fas5AnsInput = '';
+      state.fas5FeedbackA = null;
+      state.fas5FeedbackB = successBannerHtml ? { type: 'success', msgHtml: successBannerHtml } : null;
+    }
+
+    function recordFas5Mistake(category, errorMsgHtml, targetStep = 'B') {
+      state.fas5Score = Math.max(0, state.fas5Score - 1);
+      state.fas5Mistakes += 1;
+      if (category === 'ff') {
+        state.fas5ErrorStats.ff += 1;
+      } else {
+        state.fas5ErrorStats.expr += 1;
+      }
+      const banner = `<strong>${numSpan('−1 poäng')}:</strong> ${errorMsgHtml}`;
+      if (targetStep === 'A') {
+        state.fas5FeedbackA = { type: 'error', msgHtml: banner };
+      } else {
+        state.fas5FeedbackB = { type: 'error', msgHtml: banner };
+      }
+      updateHeaderTabs();
+      renderActiveView();
+    }
+
+    function checkFas5DirectFF() {
+      const q = state.fas5Current;
+      const el = document.getElementById('fas5AnsInputEl');
+      const raw = el ? el.value : state.fas5AnsInput;
+      state.fas5AnsInput = raw;
+
+      const val = parseSwedishNumber(raw);
+      if (Number.isNaN(val)) {
+        state.fas5FeedbackB = { type: 'error', msgHtml: 'Skriv förändringsfaktorn som ett decimaltal i rutan.' };
+        renderActiveView();
+        return;
+      }
+
+      if (approxEqual(val, q.expectedAnswer, 1e-4)) {
+        state.fas5Score = Math.min(6, state.fas5Score + 1);
+        const msg =
+          state.fas5Score >= 6
+            ? `Rätt! Du har klarat alla ${numSpan('6/6')} poäng i <strong>5. Blandad direkt</strong>!`
+            : `Rätt! (${numSpan('+1 p')}) ${numSpan(`ff = ${formatSwedishNumber(q.expectedAnswer, 4)}`)}.`;
+        advanceFas5NextProblem(msg);
+        updateHeaderTabs();
+        renderActiveView();
+      } else {
+        recordFas5Mistake('ff', diagnoseFFErrorHTML(val, q.percent, q.isIncrease, q.expectedFF), 'B');
+      }
+    }
+
+    function checkFas5OpenExpr() {
+      const q = state.fas5Current;
+      const el = document.getElementById('fas5ExprInputEl');
+      const raw = el ? el.value : state.fas5ExprInput;
+      state.fas5ExprInput = raw;
+
+      const parsed = evaluateExpression(raw);
+      if (!parsed.valid || !/[+\-*/^]/.test(parsed.normalized)) {
+        recordFas5Mistake(
+          'expr',
+          'Skriv ett matematiskt uttryck med startvärdet och förändringsfaktorn/faktorerna.',
+          'A'
+        );
+        return;
+      }
+
+      if (approxEqual(parsed.value, q.exactAnswer, 0.1)) {
+        state.fas5StepADone = true;
+        state.fas5FeedbackA = {
+          type: 'success',
+          msgHtml: 'Rätt uttryck! Beräkna nu det slutliga svaret i Steg B.',
+        };
+        renderActiveView();
+      } else {
+        const expectedExprHint =
+          q.kind === 'two_step'
+            ? `${numSpan(`${formatSwedishNumber(q.startValue, 0)} · ${formatSwedishNumber(q.expectedFF1, 4)} · ${formatSwedishNumber(q.expectedFF2, 4)}`)}`
+            : `${numSpan(`${formatSwedishNumber(q.startValue, 0)} · ${formatSwedishNumber(q.expectedFF, 4)}`)}`;
+        recordFas5Mistake('expr', `Fel uttryck. Rätt uppställning är ${expectedExprHint}.`, 'A');
+      }
+    }
+
+    function checkFas5FinalAnswer() {
+      const q = state.fas5Current;
+      const el = document.getElementById('fas5AnsInputEl');
+      const raw = el ? el.value : state.fas5AnsInput;
+      state.fas5AnsInput = raw;
+
+      const val = parseSwedishNumber(raw);
+      if (Number.isNaN(val)) {
+        state.fas5FeedbackB = { type: 'error', msgHtml: 'Skriv ett tal som svar i rutan.' };
+        renderActiveView();
+        return;
+      }
+
+      if (approxEqual(val, q.expectedAnswer, 1e-3)) {
+        state.fas5Score = Math.min(6, state.fas5Score + 1);
+        const msg =
+          state.fas5Score >= 6
+            ? `Rätt! Du har klarat alla ${numSpan('6/6')} poäng i <strong>5. Blandad direkt</strong>!`
+            : `Rätt! (${numSpan('+1 p')}) Svaret är ${numSpan(`${formatSwedishNumber(q.expectedAnswer, 0)} ${q.unit}`)}.`;
+        advanceFas5NextProblem(msg);
+        updateHeaderTabs();
+        renderActiveView();
+        return;
+      }
+
+      if (q.rounding && approxEqual(val, q.exactAnswer, 0.05)) {
+        recordFas5Mistake(
+          'expr',
+          `Rätt exakt värde (${numSpan(q.rounding.exactFormatted)}), men du glömde att avrunda till ${q.rounding.placeName}.`,
+          'B'
+        );
+        return;
+      }
+
+      recordFas5Mistake(
+        'expr',
+        `Inte riktigt. Beräkna uttrycket och avrunda till ${q.rounding ? q.rounding.placeName : 'heltal'}.`,
+        'B'
+      );
+    }
+
+    function resetFas5Mistakes() {
+      state.fas5Mistakes = 0;
+      state.fas5ErrorStats = { ff: 0, expr: 0 };
+      state.fas5StepADone = false;
+      state.fas5ExprInput = '';
+      state.fas5AnsInput = '';
+      state.fas5FeedbackA = null;
+      state.fas5FeedbackB = null;
+      state.fas5Current = generateFas5Question();
+      renderActiveView();
+    }
+
+    function renderFas5View() {
+      const q = state.fas5Current;
+      const cleared = state.fas5Score >= 6;
+      const needsRemediation = state.fas5Mistakes >= 3 && !cleared;
+      const recommendFas2 = state.fas5ErrorStats.ff > state.fas5ErrorStats.expr;
+
+      // Strictly NO visual help (no 100 %-ankaret and no Positionssystemet) in Phase 5
+      const leftColHtml = renderNeutralStatusCardHTML({
+        phaseBadge: 'Fas 5 · Blandad direkt',
+        title: 'Sluttest utan visuellt stöd',
+        subtitle: `Blandade uppgifter med fokus på upprepade förändringar och avrundning. Rätt ger ${numSpan('+1 p')}, fel ger ${numSpan('−1 p')}.`,
+        doneCount: state.fas5Score,
+        totalCount: 6,
+        penaltyBadge: true,
+        extraHtml: `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-600 dark:text-slate-300">Felsteg i denna omgång:</span>
+            <span class="font-mono font-bold ${
+              state.fas5Mistakes >= 2 ? 'text-red-600 dark:text-red-400' : 'text-slate-800 dark:text-slate-200'
+            }">
+              ${numSpan(`${state.fas5Mistakes} / 3`)}
+            </span>
+          </div>
+        `,
+      });
+
+      if (needsRemediation) {
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch animate-pop">
+            <div class="lg:col-span-6 flex flex-col justify-center">
+              ${leftColHtml}
+            </div>
+
+            <div class="lg:col-span-6 rounded-2xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 p-5 shadow-xs flex flex-col justify-between gap-4">
+              <div class="space-y-2.5">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                  Repetition rekommenderas (${numSpan('3')} fel i Fas 5)
+                </span>
+                <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">Dags att befästa grunderna innan du fortsätter</h2>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  ${
+                    recommendFas2
+                      ? 'Dina felsvar visar att du behöver träna mer på att bestämma rätt förändringsfaktor snabbt och säkert.'
+                      : 'Dina felsvar visar att du behöver träna mer på att ställa upp uttryck och räkna med förändringsfaktor.'
+                  }
+                </p>
+              </div>
+
+              <div class="space-y-2">
+                <button
+                  type="button"
+                  data-action="goto-tab"
+                  data-tab="fas2"
+                  class="w-full p-3 rounded-xl border text-left transition cursor-pointer flex items-center justify-between ${
+                    recommendFas2
+                      ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-900 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white border-slate-200 dark:border-slate-700'
+                  }"
+                >
+                  <div>
+                    <div class="text-sm font-bold">Repetera 2. FF direkt</div>
+                    <div class="text-xs opacity-85">Träna förändringsfaktorer för heltal och decimaltal</div>
+                  </div>
+                  <span class="text-sm font-bold">→</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-action="goto-tab"
+                  data-tab="fas3"
+                  class="w-full p-3 rounded-xl border text-left transition cursor-pointer flex items-center justify-between ${
+                    !recommendFas2
+                      ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-900 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white border-slate-200 dark:border-slate-700'
+                  }"
+                >
+                  <div>
+                    <div class="text-sm font-bold">Repetera 3. En förändring</div>
+                    <div class="text-xs opacity-85">Träna uppställning av uttryck och avrundning</div>
+                  </div>
+                  <span class="text-sm font-bold">→</span>
+                </button>
+              </div>
+
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                <button
+                  type="button"
+                  data-action="fas5-retry"
+                  class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition cursor-pointer"
+                >
+                  Försök igen i 5. Blandad direkt
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const rightCardContent =
+        q.kind === 'direct_ff'
+          ? `
+            <div class="space-y-3">
+              <label for="fas5AnsInputEl" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                ${q.stepALabelHtml}
+              </label>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-sm font-bold text-slate-700 dark:text-slate-200">${numSpan('ff =')}</span>
+                <input
+                  id="fas5AnsInputEl"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  value="${escapeHtml(state.fas5AnsInput)}"
+                  data-state-key="fas5AnsInput"
+                  data-enter-action="fas5-check-direct"
+                  class="w-40 px-3.5 py-2 rounded-xl font-mono text-base font-bold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+                />
+                ${renderQuickSymbolsHTML('fas5AnsInputEl')}
+                <button
+                  type="button"
+                  data-action="fas5-check-direct"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer"
+                >
+                  Kontrollera
+                </button>
+              </div>
+            </div>
+          `
+          : `
+            <div class="space-y-2.5">
+              <div>
+                <label for="fas5ExprInputEl" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 mb-1.5">
+                  ${q.stepALabelHtml}
+                </label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <input
+                    id="fas5ExprInputEl"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    value="${escapeHtml(state.fas5ExprInput)}"
+                    data-state-key="fas5ExprInput"
+                    data-enter-action="fas5-check-expr"
+                    class="w-52 px-3.5 py-2 rounded-xl font-mono text-base font-bold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+                  />
+                  ${renderQuickSymbolsHTML('fas5ExprInputEl')}
+                  <button
+                    type="button"
+                    data-action="fas5-check-expr"
+                    class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer"
+                  >
+                    Kontrollera uttryck
+                  </button>
+                </div>
+              </div>
+
+              ${
+                state.fas5FeedbackA
+                  ? `
+                    <div class="p-2 rounded-xl text-xs font-medium animate-pop ${
+                      state.fas5FeedbackA.type === 'success'
+                        ? 'bg-green-100/90 text-green-900 dark:bg-green-950/80 dark:text-green-200 border border-green-300 dark:border-green-800'
+                        : 'bg-red-100/90 text-red-900 dark:bg-red-950/80 dark:text-red-200 border border-red-300 dark:border-red-800'
+                    }">
+                      ${state.fas5FeedbackA.msgHtml}
+                    </div>
+                  `
+                  : ''
+              }
+
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800 transition ${
+                state.fas5StepADone ? '' : 'opacity-45 pointer-events-none'
+              }">
+                <label for="fas5AnsInputEl" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 mb-1.5">
+                  ${q.stepBLabelHtml}
+                </label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <input
+                    id="fas5AnsInputEl"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    spellcheck="false"
+                    value="${escapeHtml(state.fas5AnsInput)}"
+                    data-state-key="fas5AnsInput"
+                    data-enter-action="fas5-check-ans"
+                    class="w-40 px-3.5 py-2 rounded-xl font-mono text-base font-bold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+                  />
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${q.unit}</span>
+                  <button
+                    type="button"
+                    data-action="fas5-check-ans"
+                    class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition cursor-pointer"
+                  >
+                    Kontrollera svar
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch animate-pop">
+          <!-- LEFT COLUMN: Clean Score/Status Card Only (No Visual Help) -->
+          <div class="lg:col-span-6 flex flex-col justify-center">
+            ${leftColHtml}
+          </div>
+
+          <!-- RIGHT COLUMN: Mixed Dynamic Problem -->
+          <div class="lg:col-span-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">Poäng: ${numSpan(`${state.fas5Score} / 6`)}</span>
+              <span class="text-xs font-mono font-semibold text-rose-700 dark:text-rose-300">${numSpan('Fel svar: −1 p')}</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80">
+              <p class="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">${q.promptHtml}</p>
+            </div>
+
+            ${rightCardContent}
+
+            <div class="min-h-[42px] flex items-center justify-between gap-2">
+              ${
+                state.fas5FeedbackB
+                  ? `
+                    <div class="flex-1 p-2 rounded-xl text-xs font-medium animate-pop ${
+                      state.fas5FeedbackB.type === 'success'
+                        ? 'bg-green-100/90 text-green-900 dark:bg-green-950/80 dark:text-green-200 border border-green-300 dark:border-green-800'
+                        : 'bg-red-100/90 text-red-900 dark:bg-red-950/80 dark:text-red-200 border border-red-300 dark:border-red-800'
+                    }">
+                      ${state.fas5FeedbackB.msgHtml}
+                    </div>
+                  `
+                  : '<span class="text-xs text-slate-400">Lös uppgiften utan visuellt stöd.</span>'
+              }
+
+              ${
+                cleared
+                  ? `
+                    <span class="px-3 py-1.5 rounded-xl text-xs font-bold bg-green-600 text-white shrink-0">
+                      🎉 Alla faser avklarade!
+                    </span>
+                  `
+                  : ''
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 14. HIDDEN PREVIEW SHORTCUTS (Shift + L & Shift + F)
+    // =========================================================================
+
+    function handlePreviewUnlockAll() {
+      state.unlockedAll = true;
+      updateHeaderTabs();
+      renderActiveView();
+    }
+
+    function handlePreviewFastForward() {
+      const tab = state.activeTab;
+
+      if (tab === 'begrepp') {
+        switchTab('fas1');
+        return;
+      }
+
+      if (tab === 'fas1') {
+        state.fas1Completed[state.fas1Index] = true;
+        updateHeaderTabs();
+        if (state.fas1Index < FAS1_QUESTIONS.length - 1) {
+          selectFas1Index(state.fas1Index + 1);
+        } else {
+          switchTab('fas2');
+        }
+        return;
+      }
+
+      if (tab === 'fas2') {
+        state.fas2Score = Math.min(5, state.fas2Score + 1);
+        state.fas2PoolCursor += 1;
+        state.fas2Input = '';
+        state.fas2ShowVisual = false;
+        state.fas2Feedback = null;
+        updateHeaderTabs();
+        if (state.fas2Score >= 5) {
+          switchTab('fas3');
+        } else {
+          renderActiveView();
+        }
+        return;
+      }
+
+      if (tab === 'fas3') {
+        state.fas3Completed[state.fas3Index] = true;
+        updateHeaderTabs();
+        if (state.fas3Index < FAS3_QUESTIONS.length - 1) {
+          selectFas3Index(state.fas3Index + 1);
+        } else {
+          switchTab('fas4');
+        }
+        return;
+      }
+
+      if (tab === 'fas4') {
+        state.fas4Completed[state.fas4Index] = true;
+        updateHeaderTabs();
+        if (state.fas4Index < state.fas4Tasks.length - 1) {
+          selectFas4Index(state.fas4Index + 1);
+        } else {
+          switchTab('fas5');
+        }
+        return;
+      }
+
+      if (tab === 'fas5') {
+        state.fas5Mistakes = 0;
+        state.fas5Score = Math.min(6, state.fas5Score + 1);
+        advanceFas5NextProblem(
+          state.fas5Score >= 6 ? `Alla ${numSpan('6/6')} poäng klara!` : null
+        );
+        updateHeaderTabs();
+        renderActiveView();
+      }
+    }
+
+    // =========================================================================
+    // 15. MAIN RENDER CONTROLLER & CENTRALIZED EVENT LISTENERS
+    // =========================================================================
+
+    function renderActiveView() {
+      const workspace = document.getElementById('mainWorkspace');
+      if (!workspace) return;
+
+      switch (state.activeTab) {
+        case 'begrepp':
+          workspace.innerHTML = renderBegreppView();
+          break;
+        case 'fas1':
+          workspace.innerHTML = renderFas1View();
+          break;
+        case 'fas2':
+          workspace.innerHTML = renderFas2View();
+          break;
+        case 'fas3':
+          workspace.innerHTML = renderFas3View();
+          break;
+        case 'fas4':
+          workspace.innerHTML = renderFas4View();
+          break;
+        case 'fas5':
+          workspace.innerHTML = renderFas5View();
+          break;
+        default:
+          workspace.innerHTML = renderBegreppView();
+      }
+    }
+
+    function dispatchWorkspaceAction(action, targetEl) {
+      switch (action) {
+        case 'goto-tab':
+          switchTab(targetEl.getAttribute('data-tab'));
+          break;
+        case 'begrepp-preset':
+          state.begreppPercent = Number(targetEl.getAttribute('data-val'));
+          renderActiveView();
+          break;
+        case 'insert-symbol':
+          insertSymbolIntoInput(targetEl.getAttribute('data-target'), targetEl.getAttribute('data-symbol'));
+          break;
+        // Phase 1
+        case 'fas1-select':
+          selectFas1Index(Number(targetEl.getAttribute('data-idx')));
+          break;
+        case 'fas1-step1':
+          handleFas1Step1(targetEl.getAttribute('data-val'));
+          break;
+        case 'fas1-check-step2':
+          checkFas1Step2();
+          break;
+        case 'fas1-check-step3':
+          checkFas1Step3();
+          break;
+        case 'fas1-next':
+          nextFas1Question();
+          break;
+        // Phase 2
+        case 'fas2-check':
+          checkFas2Answer();
+          break;
+        // Phase 3
+        case 'fas3-select':
+          selectFas3Index(Number(targetEl.getAttribute('data-idx')));
+          break;
+        case 'fas3-mc':
+          handleFas3MC(targetEl.getAttribute('data-val'));
+          break;
+        case 'fas3-check-expr':
+          checkFas3OpenExpr();
+          break;
+        case 'fas3-check-ans':
+          checkFas3FinalAnswer();
+          break;
+        case 'fas3-next':
+          nextFas3Question();
+          break;
+        // Phase 4
+        case 'fas4-select':
+          selectFas4Index(Number(targetEl.getAttribute('data-idx')));
+          break;
+        case 'fas4-regenerate':
+          regenerateFas4();
+          break;
+        case 'fas4-mc':
+          handleFas4MC(targetEl.getAttribute('data-val'));
+          break;
+        case 'fas4-check-ff1':
+          checkFas4GuidedFF1();
+          break;
+        case 'fas4-check-ff2':
+          checkFas4GuidedFF2();
+          break;
+        case 'fas4-check-expr':
+          checkFas4OpenExpr();
+          break;
+        case 'fas4-check-ans':
+          checkFas4FinalAnswer();
+          break;
+        case 'fas4-next':
+          nextFas4Question();
+          break;
+        // Phase 5
+        case 'fas5-check-direct':
+          checkFas5DirectFF();
+          break;
+        case 'fas5-check-expr':
+          checkFas5OpenExpr();
+          break;
+        case 'fas5-check-ans':
+          checkFas5FinalAnswer();
+          break;
+        case 'fas5-retry':
+          resetFas5Mistakes();
+          break;
+        default:
+          break;
+      }
+    }
+
+    function initApp() {
+      const btnLathund = document.getElementById('btnToggleLathund');
+      const btnCalc = document.getElementById('btnToggleCalculator');
+      const btnTheme = document.getElementById('btnToggleTheme');
+      const btnCloseLathund = document.getElementById('btnCloseLathund');
+      const btnCloseCalc = document.getElementById('btnCloseCalc');
+      const btnCopyCalc = document.getElementById('btnCopyCalc');
+
+      if (btnLathund) {
+        btnLathund.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openOrTogglePopover('lathund');
+        });
+      }
+
+      if (btnCalc) {
+        btnCalc.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openOrTogglePopover('calculator');
+        });
+      }
+
+      if (btnCloseLathund) {
+        btnCloseLathund.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllPopovers();
+        });
+      }
+
+      if (btnCloseCalc) {
+        btnCloseCalc.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllPopovers();
+        });
+      }
+
+      if (btnCopyCalc) {
+        btnCopyCalc.addEventListener('click', (e) => {
+          e.stopPropagation();
+          insertCalcResultIntoActiveInput();
+        });
+      }
+
+      const lathundPopover = document.getElementById('lathund-popover');
+      const calcPopover = document.getElementById('calc-popover');
+      if (lathundPopover) {
+        lathundPopover.addEventListener('click', (e) => e.stopPropagation());
+      }
+      if (calcPopover) {
+        calcPopover.addEventListener('click', (e) => e.stopPropagation());
+      }
+
+      const calcKeypad = document.getElementById('calcKeypad');
+      if (calcKeypad) {
+        calcKeypad.addEventListener('click', (e) => {
+          const btn = e.target.closest('button');
+          if (!btn) return;
+          const token = btn.getAttribute('data-calc-token');
+          const action = btn.getAttribute('data-calc-action');
+          if (token) calcInput(token);
+          if (action === 'clear') calcClear();
+          if (action === 'backspace') calcBackspace();
+          if (action === 'equals') calcEvaluate();
+        });
+      }
+
+      // Outside click listener with 150ms timestamp guard so opening click never closes immediately
+      document.addEventListener('click', (e) => {
+        if (!activePopover) return;
+        if (performance.now() - lastPopoverOpenTime < 150) return;
+        if (lathundPopover && lathundPopover.contains(e.target)) return;
+        if (calcPopover && calcPopover.contains(e.target)) return;
+        if (btnLathund && btnLathund.contains(e.target)) return;
+        if (btnCalc && btnCalc.contains(e.target)) return;
+        closeAllPopovers();
+      });
+
+      if (btnTheme) {
+        btnTheme.addEventListener('click', () => {
+          state.darkMode = !state.darkMode;
+          const htmlEl = document.documentElement;
+          const iconEl = document.getElementById('themeIcon');
+          const labelEl = document.getElementById('themeLabel');
+          if (state.darkMode) {
+            htmlEl.classList.add('dark');
+            if (iconEl) iconEl.textContent = '☀️';
+            if (labelEl) labelEl.textContent = 'Ljust läge';
+          } else {
+            htmlEl.classList.remove('dark');
+            if (iconEl) iconEl.textContent = '🌙';
+            if (labelEl) labelEl.textContent = 'Mörkt läge';
+          }
+        });
+      }
+
+      const phaseNav = document.getElementById('phaseNav');
+      if (phaseNav) {
+        phaseNav.addEventListener('click', (e) => {
+          const tabBtn = e.target.closest('.phase-tab');
+          if (!tabBtn) return;
+          const tabId = tabBtn.getAttribute('data-tab');
+          if (tabId) switchTab(tabId);
+        });
+      }
+
+      const workspace = document.getElementById('mainWorkspace');
+      if (workspace) {
+        workspace.addEventListener('click', (e) => {
+          const actionEl = e.target.closest('[data-action]');
+          if (!actionEl) return;
+          dispatchWorkspaceAction(actionEl.getAttribute('data-action'), actionEl);
+        });
+
+        workspace.addEventListener('input', (e) => {
+          const target = e.target;
+          if (target.id === 'begreppSlider') {
+            state.begreppPercent = Number(target.value);
+            renderActiveView();
+            return;
+          }
+          const stateKey = target.getAttribute('data-state-key');
+          if (stateKey && stateKey in state) {
+            state[stateKey] = target.value;
+          }
+        });
+
+        workspace.addEventListener('focusin', (e) => {
+          if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'text' && e.target.id) {
+            state.lastFocusedInputId = e.target.id;
+          }
+        });
+
+        workspace.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') {
+            const enterAction = e.target.getAttribute('data-enter-action');
+            if (enterAction) {
+              e.preventDefault();
+              dispatchWorkspaceAction(enterAction, e.target);
+            }
+          }
+        });
+      }
+
+      // Capture-phase global keyboard shortcuts (Escape, Shift+L, Shift+F, and Calculator keyboard typing)
+      window.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key === 'Escape' && activePopover) {
+            closeAllPopovers();
+            return;
+          }
+
+          // Hidden preview shortcuts: work even when focus is inside an input box
+          if (e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+            if (e.code === 'KeyL' || e.key === 'L' || e.key === 'l') {
+              e.preventDefault();
+              e.stopPropagation();
+              handlePreviewUnlockAll();
+              return;
+            }
+            if (e.code === 'KeyF' || e.key === 'F' || e.key === 'f') {
+              e.preventDefault();
+              e.stopPropagation();
+              handlePreviewFastForward();
+              return;
+            }
+          }
+
+          // Calculator keyboard typing when open and focus is not inside a task input
+          if (activePopover !== 'calculator') return;
+          if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+
+          if (e.key >= '0' && e.key <= '9') {
+            calcInput(e.key);
+          } else if (e.key === ',' || e.key === '.') {
+            calcInput(',');
+          } else if (e.key === '+') {
+            calcInput('+');
+          } else if (e.key === '-') {
+            calcInput('−');
+          } else if (e.key === '*') {
+            calcInput('×');
+          } else if (e.key === '/') {
+            e.preventDefault();
+            calcInput('÷');
+          } else if (e.key === '(' || e.key === ')') {
+            calcInput(e.key);
+          } else if (e.key === 'Enter' || e.key === '=') {
+            e.preventDefault();
+            calcEvaluate();
+          } else if (e.key === 'Backspace') {
+            calcBackspace();
+          }
+        },
+        true
+      );
+
+      updateHeaderTabs();
+      renderActiveView();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
